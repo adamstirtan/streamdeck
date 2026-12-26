@@ -14,7 +14,6 @@ const FONT = "Helvetica, Arial, sans-serif";
 const BG = "#14142b";
 const TEXT = "#f5f1e6";
 const MUTED = "#9a97b8";
-const TRACK = "#2a2a4a";
 
 function svg(body: string): string {
 	const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
@@ -178,9 +177,9 @@ export class MusicPlayAction extends SingletonAction {
 }
 
 /**
- * Next track: just the skip icon and the song's progress bar, no
- * text at all. Adam knows what the key does. Press for next, long
- * press (600ms+) for previous. Paused mutes the glyph and bar.
+ * Next track: just the skip icon, no text and no progress bar.
+ * Adam knows what the key does. Press for next, long press
+ * (600ms+) for previous. Paused mutes the glyph.
  */
 @action({ UUID: "net.adamstirtan.krelldeck.music-next" })
 export class MusicNextAction extends SingletonAction {
@@ -222,15 +221,9 @@ export class MusicNextAction extends SingletonAction {
 		const s = this.state;
 		if (!s.trackId) return fallback(s, "NO TRACK");
 		const playing = s.playerState === "playing";
-		const duration = s.duration && s.duration > 0 ? s.duration : 0;
-		const position = Math.max(0, Math.min(duration, s.position ?? 0));
-		const progress = duration > 0 ? position / duration : 0;
 		const glyph = playing ? colors.gold : MUTED;
-		const bar = playing ? colors.teal : MUTED;
-		return svg(`<path d="M26 28 L26 96 L70 62 Z" fill="${glyph}"/>
-  <path d="M62 28 L62 96 L106 62 Z" fill="${glyph}" opacity="0.72"/>
-  <rect x="108" y="28" width="12" height="68" rx="3" fill="${glyph}"/>
-  <rect x="14" y="122" width="116" height="7" rx="3.5" fill="${TRACK}"/>
-  <rect x="14" y="122" width="${(116 * progress).toFixed(1)}" height="7" rx="3.5" fill="${bar}"/>`);
+		return svg(`<path d="M26 38 L26 106 L70 72 Z" fill="${glyph}"/>
+  <path d="M62 38 L62 106 L106 72 Z" fill="${glyph}" opacity="0.72"/>
+  <rect x="108" y="38" width="12" height="68" rx="3" fill="${glyph}"/>`);
 	}
 }

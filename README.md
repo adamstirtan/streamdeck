@@ -18,7 +18,7 @@ run this; an account only matters for Marketplace publishing.
 | Calendar | Coloured top band with time until next event (blue Family, pink Andrea, green Adam), two-line title, day/time subtitle, tiny remaining-today count | Cycle next / today count / event details |
 | GitHub Contributions | Previous 30 days as green squares, no titles, today outlined | Toggle the 30-day total overlay |
 | Music Play/Pause | Apple Music album art full bleed, scrolling artist - track strip along the bottom, gold progress bar | Play / pause |
-| Music Next Track | Skip glyph, big time remaining in the song, teal progress bar, elapsed / total | Next track; long press for previous |
+| Music Next Track | Skip glyph only | Next track; long press for previous |
 
 Widgets are built one at a time and judged on the physical key
 before the next one starts. That makes six KrellDeck keys, a full
