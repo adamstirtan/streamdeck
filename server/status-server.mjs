@@ -20,6 +20,7 @@ const CALENDAR_APP =
 	process.env.CALENDAR_APP ??
 	`${os.homedir()}/krelldeck-server/KrellCalendar.app`;
 const CALENDAR_OUT = process.env.CALENDAR_OUT ?? "/tmp/krelldeck-calendar.json";
+const GITHUB_USER = process.env.GITHUB_USER ?? "adamstirtan";
 
 function cpuTimes() {
 	return os.cpus().map((cpu) => {
@@ -189,6 +190,64 @@ function sampleCalendar() {
 	);
 }
 
+// GitHub contributions: public graph HTML, fetched hourly and cached.
+// No token. The graph counts contributions (mostly commits, plus
+// issues and pull requests), with GitHub's own 0-4 intensity level
+// per day. Last good result is kept if a fetch or parse fails.
+let github = { ok: false, user: GITHUB_USER, days: [], total: 0, error: "not sampled yet" };
+
+function parseContributions(html) {
+	// Day cells: <td ... data-date="2026-12-26" id="contribution-day-..."
+	// data-level="2" ...> with a following <tool-tip for="that-id">
+	// "5 contributions on December 26th." Older markup used data-count.
+	const tooltips = new Map();
+	for (const m of html.matchAll(/<tool-tip[^>]*\bfor="([^"]+)"[^>]*>([^<]*)<\/tool-tip>/g)) {
+		tooltips.set(m[1], m[2].trim());
+	}
+	const days = [];
+	for (const m of html.matchAll(/<td\b[^>]*>/g)) {
+		const tag = m[0];
+		const date = tag.match(/\bdata-date="(\d{4}-\d{2}-\d{2})"/)?.[1];
+		if (!date) continue;
+		const level = Number(tag.match(/\bdata-level="(\d)"/)?.[1] ?? 0);
+		let count = Number(tag.match(/\bdata-count="(\d+)"/)?.[1] ?? NaN);
+		if (Number.isNaN(count)) {
+			const id = tag.match(/\bid="([^"]+)"/)?.[1];
+			const tip = (id && tooltips.get(id)) || "";
+			count = /^no contributions/i.test(tip)
+				? 0
+				: Number(tip.match(/^([\d,]+) contribution/)?.[1].replaceAll(",", "") ?? 0);
+		}
+		days.push({ date, count, level });
+	}
+	days.sort((a, b) => a.date.localeCompare(b.date));
+	return days.slice(-30);
+}
+
+async function sampleGithub() {
+	try {
+		const res = await fetch(`https://github.com/users/${GITHUB_USER}/contributions`, {
+			headers: { "user-agent": "KrellDeck status server (personal, hourly)" },
+			signal: AbortSignal.timeout(15_000),
+		});
+		if (!res.ok) throw new Error(`HTTP ${res.status}`);
+		const days = parseContributions(await res.text());
+		if (days.length < 30) throw new Error(`parsed only ${days.length} days`);
+		github = {
+			ok: true,
+			at: new Date().toISOString(),
+			user: GITHUB_USER,
+			days,
+			total: days.reduce((sum, d) => sum + d.count, 0),
+		};
+	} catch (err) {
+		if (!github.ok) {
+			github = { ok: false, user: GITHUB_USER, days: [], total: 0, error: String(err?.message ?? err) };
+		}
+		// Keep serving the last good graph rather than flapping.
+	}
+}
+
 function snapshot() {
 	let disk = undefined;
 	try {
@@ -212,6 +271,7 @@ function snapshot() {
 		docker,
 		disk,
 		calendar,
+		github,
 	};
 }
 
@@ -220,11 +280,13 @@ sampleMemory();
 sampleNet();
 sampleDocker();
 sampleCalendar();
+sampleGithub();
 setInterval(sampleCpu, 1000);
 setInterval(sampleMemory, 2000);
 setInterval(sampleNet, 2000);
 setInterval(sampleDocker, 10_000);
 setInterval(sampleCalendar, 60_000);
+setInterval(sampleGithub, 60 * 60_000);
 
 createServer((req, res) => {
 	const send = (code, body) => {

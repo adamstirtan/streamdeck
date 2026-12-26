@@ -16,17 +16,20 @@ run this; an account only matters for Marketplace publishing.
 | Rack CPU | Sparkline history, big percent, polls every 2s | Cycle chart / load averages / per-core bars |
 | Rack RAM | Filled area chart of memory used, big percent, polls every 2s | Cycle chart / used-total numbers / percent meter |
 | Calendar | Coloured top band with time until next event (blue Family, pink Andrea, green Adam), two-line title, day/time subtitle, tiny remaining-today count | Cycle next / today count / event details |
-| Docker | Placeholder | Coming soon |
-| Dex | Placeholder | Will trigger Option+Space quick chat |
-| Music | Placeholder | Apple Music play/pause, track, progress |
+| GitHub Contributions | Previous 30 days as green squares, no titles, today outlined | Toggle the 30-day total overlay |
 
 Widgets are built one at a time and judged on the physical key
-before the next one starts. Off the home network, machine widgets
-honestly show DOWN. The Calendar widget reads the `calendar` field
+before the next one starts. That makes four KrellDeck keys; the
+remaining Mini keys are filled with third-party Apple Music widgets.
+Docker and Dex widgets were considered and abandoned for now. Off
+the home network, machine widgets honestly show DOWN. The Calendar widget reads the `calendar` field
 of `/status.json`, sampled every 60s by the EventKit helper in
 `server/calendar-helper/`; it shows DOWN until KrellCalendar is
 granted Full Access on the Rack (System Settings, Privacy &
-Security, Calendars).
+Security, Calendars). The GitHub widget reads the `github` field,
+sampled hourly by the status server from the public contributions
+graph for `adamstirtan` (no token; contributions are mostly commits,
+plus issues and pull requests).
 
 ## Rack status server
 
@@ -73,7 +76,7 @@ the physical deck, repeat. Stop with Ctrl+C.
 
 Upgrading from the old Infographic proof of concept: the plugin was
 renamed, so unlink the old one and link the new folder, then drag
-the six KrellDeck actions onto keys again.
+the KrellDeck actions onto keys again.
 
 ```sh
 npx streamdeck unlink net.adamstirtan.infographic
@@ -97,7 +100,7 @@ src/
     cpu.ts             Rack CPU sparkline / load / cores
     ram.ts             Rack RAM area chart / numbers / meter
     calendar.ts        next event countdown / today / details
-    placeholders.ts    Docker, Dex, Music placeholders
+    github.ts          GitHub contributions, previous 30 days
   lib/
     config.ts          status endpoint and payload type
     poll.ts            shared polling, fetch-with-timeout helpers
@@ -117,7 +120,4 @@ scripts/
 
 ## Roadmap
 
-- Docker services up count, down names
-- Dex button: Option+Space quick chat
-- Music: Apple Music play/pause, track, progress ring
 - Property inspector for host/port, so endpoints stop being hardcoded

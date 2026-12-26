@@ -81,12 +81,40 @@ pair(IMGS / "plugin" / "category-icon", 28)
 for name, fraction in [
     ("cpu", 0.65),
     ("ram", 0.5),
-    ("docker", 0.9),
-    ("dex", 1.0),
-    ("music", 0.75),
 ]:
     pair(IMGS / "actions" / name / "icon", 20, arc_fraction=fraction, dot=False)
     pair(IMGS / "actions" / name / "key", 72, arc_fraction=fraction)
 
 calendar_pair(IMGS / "actions" / "calendar" / "icon", 20)
 calendar_pair(IMGS / "actions" / "calendar" / "key", 72)
+
+
+def github_tile(size: int) -> Image.Image:
+    """Contribution squares in GitHub greens on indigo."""
+    scale = 4
+    s = size * scale
+    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([0, 0, s - 1, s - 1], radius=s // 6, fill=BG)
+    greens = [(33, 38, 45, 255), (14, 68, 41, 255), (0, 109, 50, 255),
+              (38, 166, 65, 255), (57, 211, 83, 255)]
+    pattern = [0, 1, 2, 0, 3, 1, 2, 4, 1, 0, 2, 3, 1, 2, 0, 4, 3, 2,
+               0, 1, 3, 2, 4, 1, 2, 0, 1, 3, 2, 4]
+    cols, rows, pad, gap = 6, 5, s * 0.14, s * 0.035
+    cell = (s - pad * 2 - gap * (cols - 1)) / cols
+    top = (s - (rows * cell + (rows - 1) * gap)) / 2
+    for i, level in enumerate(pattern):
+        x = pad + (i % cols) * (cell + gap)
+        y = top + (i // cols) * (cell + gap)
+        d.rounded_rectangle([x, y, x + cell, y + cell], radius=cell * 0.18,
+                            fill=greens[level])
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def github_pair(base: Path, size: int) -> None:
+    save(github_tile(size), base.with_suffix(".png"))
+    save(github_tile(size * 2), Path(str(base) + "@2x.png"))
+
+
+github_pair(IMGS / "actions" / "github" / "icon", 20)
+github_pair(IMGS / "actions" / "github" / "key", 72)

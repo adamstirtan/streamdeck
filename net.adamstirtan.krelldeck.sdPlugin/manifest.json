@@ -2,7 +2,7 @@
 	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
 	"UUID": "net.adamstirtan.krelldeck",
 	"Name": "KrellDeck",
-	"Version": "0.3.1.0",
+	"Version": "0.4.0.0",
 	"Author": "Adam Stirtan",
 	"Actions": [
 		{
@@ -48,42 +48,14 @@
 			]
 		},
 		{
-			"Name": "Docker",
-			"UUID": "net.adamstirtan.krelldeck.docker",
-			"Icon": "imgs/actions/docker/icon",
-			"Tooltip": "Rack mini Docker services up. Coming soon.",
+			"Name": "GitHub Contributions",
+			"UUID": "net.adamstirtan.krelldeck.github",
+			"Icon": "imgs/actions/github/icon",
+			"Tooltip": "GitHub contributions, previous 30 days. Press toggles the 30-day total.",
 			"SupportedInMultiActions": true,
 			"States": [
 				{
-					"Image": "imgs/actions/docker/key",
-					"TitleAlignment": "middle",
-					"FontSize": 12
-				}
-			]
-		},
-		{
-			"Name": "Dex",
-			"UUID": "net.adamstirtan.krelldeck.dex",
-			"Icon": "imgs/actions/dex/icon",
-			"Tooltip": "Dex quick chat. Coming soon.",
-			"SupportedInMultiActions": true,
-			"States": [
-				{
-					"Image": "imgs/actions/dex/key",
-					"TitleAlignment": "middle",
-					"FontSize": 12
-				}
-			]
-		},
-		{
-			"Name": "Music",
-			"UUID": "net.adamstirtan.krelldeck.music",
-			"Icon": "imgs/actions/music/icon",
-			"Tooltip": "Apple Music controls. Coming soon.",
-			"SupportedInMultiActions": true,
-			"States": [
-				{
-					"Image": "imgs/actions/music/key",
+					"Image": "imgs/actions/github/key",
 					"TitleAlignment": "middle",
 					"FontSize": 12
 				}
@@ -93,7 +65,7 @@
 	"Category": "KrellDeck",
 	"CategoryIcon": "imgs/plugin/category-icon",
 	"CodePath": "bin/plugin.js",
-	"Description": "KrellDeck: GKrellM-inspired Stream Deck widgets. Rack mini CPU, RAM and Docker, calendar countdown, Dex quick chat, and Apple Music.",
+	"Description": "KrellDeck: GKrellM-inspired Stream Deck widgets. Rack mini CPU and RAM, calendar countdown, and GitHub contributions.",
 	"Icon": "imgs/plugin/marketplace",
 	"SDKVersion": 3,
 	"Software": {

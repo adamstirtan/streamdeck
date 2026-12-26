@@ -34,6 +34,20 @@ export type CalendarStatus = {
 	error?: string;
 };
 
+/**
+ * GitHub contributions field: previous 30 days from the public
+ * contributions graph, fetched and cached hourly by the Rack server.
+ * level is GitHub's own 0-4 intensity; count is contributions that day.
+ */
+export type GithubStatus = {
+	ok: boolean;
+	at?: string;
+	user?: string;
+	days: { date: string; count: number; level: number }[];
+	total: number;
+	error?: string;
+};
+
 /** Shape of GET /status.json from server/status-server.mjs. */
 export type RackStatus = {
 	version: number;
@@ -62,4 +76,5 @@ export type RackStatus = {
 	docker: { running: number; total: number; down: string[] };
 	disk?: { totalBytes: number; freeBytes: number };
 	calendar?: CalendarStatus;
+	github?: GithubStatus;
 };
