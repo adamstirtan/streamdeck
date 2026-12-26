@@ -116,4 +116,5 @@ scripts/
 - Docker services up count, down names
 - Dex button: Option+Space quick chat
 - Music: Apple Music play/pause, track, progress ring
+- Calendar: next event + remaining today, via the EventKit helper POC in `server/calendar-helper/`
 - Property inspector for host/port, so endpoints stop being hardcoded
