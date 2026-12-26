@@ -53,12 +53,23 @@ function fallback(state: MusicState, verb: string): string {
   <text x="72" y="134" text-anchor="middle" font-family="${FONT}" font-size="12" fill="${MUTED}">${detail}</text>`);
 }
 
+/** Seconds as m:ss, or h:mm:ss for long tracks. */
+function formatTime(totalSeconds: number): string {
+	const seconds = Math.max(0, Math.round(totalSeconds));
+	const hours = Math.floor(seconds / 3600);
+	const minutes = Math.floor((seconds % 3600) / 60);
+	const rest = String(seconds % 60).padStart(2, "0");
+	return hours > 0
+		? `${hours}:${String(minutes).padStart(2, "0")}:${rest}`
+		: `${minutes}:${rest}`;
+}
+
 /**
  * Play/pause: album art full bleed, press toggles. A semi-transparent
- * strip along the bottom scrolls "artist - track" in small type when
- * it does not fit, pausing at the start before looping; short text
- * sits centred and still. A thin gold progress bar runs under the
- * strip. Paused dims the art and shows a play triangle.
+ * strip flush with the bottom edge scrolls "artist - track" when it
+ * does not fit, pausing at the start before looping; short text sits
+ * centred and still. A thin gold progress bar runs along the very
+ * bottom of the strip. Paused dims the art and shows a play triangle.
  */
 @action({ UUID: "net.adamstirtan.krelldeck.music-play" })
 export class MusicPlayAction extends SingletonAction {
@@ -151,14 +162,14 @@ export class MusicPlayAction extends SingletonAction {
 	private marquee(s: MusicState): string {
 		const text = [s.artist, s.name].filter(Boolean).join(" - ");
 		if (!text) return "";
-		const fontSize = 15;
+		const fontSize = 17;
 		// Rough Helvetica advance at this size; good enough to decide
 		// whether the text fits and how far it must travel.
-		const textWidth = text.length * 8.2;
-		const strip = `<rect x="0" y="106" width="144" height="34" fill="#000000" fill-opacity="0.55"/>`;
+		const textWidth = text.length * 9.3;
+		const strip = `<rect x="0" y="108" width="144" height="36" fill="#000000" fill-opacity="0.55"/>`;
 		if (textWidth <= 132) {
 			return `${strip}
-  <text x="72" y="128" text-anchor="middle" font-family="${FONT}" font-size="${fontSize}" font-weight="600" fill="${TEXT}">${escapeXml(text)}</text>`;
+  <text x="72" y="132" text-anchor="middle" font-family="${FONT}" font-size="${fontSize}" font-weight="600" fill="${TEXT}">${escapeXml(text)}</text>`;
 		}
 		const overflow = textWidth - 132;
 		const holdStartMs = 1400;
@@ -173,14 +184,15 @@ export class MusicPlayAction extends SingletonAction {
 					? ((t - holdStartMs) / scrollMs) * overflow
 					: overflow;
 		return `${strip}
-  <text x="${(6 - offset).toFixed(1)}" y="128" font-family="${FONT}" font-size="${fontSize}" font-weight="600" fill="${TEXT}">${escapeXml(text)}</text>`;
+  <text x="${(6 - offset).toFixed(1)}" y="132" font-family="${FONT}" font-size="${fontSize}" font-weight="600" fill="${TEXT}">${escapeXml(text)}</text>`;
 	}
 }
 
 /**
- * Next track: KrellDeck indigo, gold skip glyph, teal companion dot,
- * matching the other keys. Press for next, long press (600ms+) for
- * previous. A thin progress bar mirrors the play key.
+ * Next track: no title, Adam knows what the key does. A compact gold
+ * skip glyph up top, the time remaining in the song big in the
+ * middle (-1:23), a teal progress bar, and elapsed / total in small
+ * type underneath. Press for next, long press (600ms+) for previous.
  */
 @action({ UUID: "net.adamstirtan.krelldeck.music-next" })
 export class MusicNextAction extends SingletonAction {
@@ -220,20 +232,23 @@ export class MusicNextAction extends SingletonAction {
 
 	private image(): string {
 		const s = this.state;
-		if (!s.trackId) return fallback(s, "NEXT");
+		if (!s.trackId) return fallback(s, "NO TRACK");
 		const playing = s.playerState === "playing";
-		const progress =
-			s.duration && s.duration > 0
-				? Math.max(0, Math.min(1, (s.position ?? 0) / s.duration))
-				: 0;
+		const duration = s.duration && s.duration > 0 ? s.duration : 0;
+		const position = Math.max(0, Math.min(duration, s.position ?? 0));
+		const progress = duration > 0 ? position / duration : 0;
+		const remaining = duration > 0 ? Math.ceil(duration - position) : 0;
+		const remainingText = `-${formatTime(remaining)}`;
+		const remainingSize = remainingText.length > 5 ? 38 : 46;
 		const glyph = playing ? colors.gold : MUTED;
-		return svg(`<circle cx="72" cy="72" r="52" fill="none" stroke="${TRACK}" stroke-width="11"/>
-  <circle cx="116" cy="38" r="7" fill="${colors.teal}"/>
-  <path d="M42 46 L42 98 L78 72 Z" fill="${glyph}"/>
-  <path d="M72 46 L72 98 L108 72 Z" fill="${glyph}" opacity="0.72"/>
-  <rect x="110" y="46" width="9" height="52" rx="2" fill="${glyph}"/>
-  <text x="72" y="30" text-anchor="middle" font-family="${FONT}" font-size="14" font-weight="700" letter-spacing="3" fill="${MUTED}">NEXT</text>
-  <rect x="18" y="126" width="108" height="5" rx="2.5" fill="${TRACK}"/>
-  <rect x="18" y="126" width="${(108 * progress).toFixed(1)}" height="5" rx="2.5" fill="${colors.teal}"/>`);
+		return svg(`<path d="M36 20 L36 58 L64 39 Z" fill="${glyph}"/>
+  <path d="M60 20 L60 58 L88 39 Z" fill="${glyph}" opacity="0.72"/>
+  <rect x="90" y="20" width="8" height="38" rx="2" fill="${glyph}"/>
+  <circle cx="116" cy="27" r="6" fill="${colors.teal}"/>
+  <text x="72" y="108" text-anchor="middle" font-family="${FONT}" font-size="${remainingSize}" font-weight="800" fill="${playing ? TEXT : MUTED}">${remainingText}</text>
+  <rect x="14" y="118" width="116" height="6" rx="3" fill="${TRACK}"/>
+  <rect x="14" y="118" width="${(116 * progress).toFixed(1)}" height="6" rx="3" fill="${colors.teal}"/>
+  <text x="14" y="141" font-family="${FONT}" font-size="14" font-weight="600" fill="${MUTED}">${formatTime(Math.floor(position))}</text>
+  <text x="130" y="141" text-anchor="end" font-family="${FONT}" font-size="14" font-weight="600" fill="${MUTED}">${formatTime(Math.round(duration))}</text>`);
 	}
 }

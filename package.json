@@ -17,10 +17,10 @@
 	"name": "krelldeck",
 	"scripts": {
 		"build": "rollup -c",
-		"pack": "npm run build && streamdeck pack net.adamstirtan.krelldeck.sdPlugin",
+		"pack": "npm run build && rm -f net.adamstirtan.krelldeck.streamDeckPlugin && streamdeck pack net.adamstirtan.krelldeck.sdPlugin",
 		"validate": "streamdeck validate net.adamstirtan.krelldeck.sdPlugin",
 		"watch": "rollup -c -w --watch.onEnd=\"streamdeck restart net.adamstirtan.krelldeck\""
 	},
 	"type": "module",
-	"version": "0.5.0"
+	"version": "0.5.1"
 }
