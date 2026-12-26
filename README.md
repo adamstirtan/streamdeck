@@ -19,10 +19,19 @@ run this; an account only matters for Marketplace publishing.
 | GitHub Contributions | Previous 30 days as green squares, no titles, today outlined | Toggle the 30-day total overlay |
 | Music Play/Pause | Apple Music album art full bleed, scrolling artist - track strip along the bottom, gold progress bar | Play / pause |
 | Music Next Track | Skip glyph only | Next track; long press for previous |
+| Dex | Animated idle Dex: amber core, tilted gold orbit ring, teal companion circling with a fading trail, blink once per 4s loop | Send Command+Option+Space to start a voice call with Dex |
 
 Widgets are built one at a time and judged on the physical key
-before the next one starts. That makes six KrellDeck keys, a full
-Mini. Docker and Dex widgets were considered and abandoned for now.
+before the next one starts. Seven actions for six keys: Dex takes
+the Next Track key's place on the Mini (the keyboard already skips),
+and Next Track stays available in the action list. Docker dots were
+considered and abandoned for now. The Dex key animates at about
+12 fps from 48 precomputed SVG frames, only while the key is
+visible. Its press synthesizes Command+Option+Space through System
+Events, so first press may prompt for Accessibility or Automation
+permission for the Stream Deck app; allow it, or set it in System
+Settings, Privacy & Security, Accessibility. If permission is
+denied the key shows ALLOW ACCESS for a few seconds.
 The Music keys talk to the local Music app through AppleScript
 (`src/lib/music.ts`): state polls every second, artwork is fetched
 once per track and downscaled to a 288px JPEG. First use prompts for
@@ -108,6 +117,7 @@ src/
     calendar.ts        next event countdown / today / details
     github.ts          GitHub contributions, previous 30 days
     music.ts           Apple Music play/pause art + next track
+    dex.ts             animated Dex, press for voice call
   lib/
     config.ts          status endpoint and payload type
     poll.ts            shared polling, fetch-with-timeout helpers

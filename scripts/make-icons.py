@@ -153,3 +153,47 @@ music_pair(IMGS / "actions" / "music-play" / "icon", 20, "play")
 music_pair(IMGS / "actions" / "music-play" / "key", 72, "play")
 music_pair(IMGS / "actions" / "music-next" / "icon", 20, "next")
 music_pair(IMGS / "actions" / "music-next" / "key", 72, "next")
+
+
+def dex_tile(size: int) -> Image.Image:
+    """Dex: amber core, tilted gold orbit ring, teal companion, indigo."""
+    import math
+    scale = 4
+    s = size * scale
+    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([0, 0, s - 1, s - 1], radius=s // 6, fill=BG)
+    # Tilted orbit ring on its own layer, rotated about the centre.
+    ring = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    rd = ImageDraw.Draw(ring)
+    rx, ry = s * 0.38, s * 0.15
+    rd.ellipse([s / 2 - rx, s / 2 - ry, s / 2 + rx, s / 2 + ry],
+               outline=GOLD, width=max(2, int(s * 0.032)))
+    img.alpha_composite(ring.rotate(18, resample=Image.BICUBIC, center=(s / 2, s / 2)))
+    d = ImageDraw.Draw(img)
+    r = s * 0.175
+    d.ellipse([s / 2 - r, s / 2 - r, s / 2 + r, s / 2 + r], fill=(242, 193, 78, 255))
+    for dx in (-0.062, 0.062):
+        er = s * 0.022
+        ex, ey = s * (0.5 + dx), s * 0.485
+        d.ellipse([ex - er, ey - er * 1.2, ex + er, ey + er * 1.2], fill=(36, 26, 8, 255))
+    d.arc([s * 0.45, s * 0.50, s * 0.55, s * 0.60], start=15, end=165,
+          fill=(36, 26, 8, 255), width=max(2, int(s * 0.018)))
+    # Companion on the near side of the tilted orbit.
+    theta = math.radians(35)
+    ex, ey = rx * math.cos(theta), ry * math.sin(theta)
+    t = math.radians(-18)
+    cx = s / 2 + ex * math.cos(t) - ey * math.sin(t)
+    cy = s / 2 + ex * math.sin(t) + ey * math.cos(t)
+    cr = s * 0.045
+    d.ellipse([cx - cr, cy - cr, cx + cr, cy + cr], fill=TEAL)
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def dex_pair(base: Path, size: int) -> None:
+    save(dex_tile(size), base.with_suffix(".png"))
+    save(dex_tile(size * 2), Path(str(base) + "@2x.png"))
+
+
+dex_pair(IMGS / "actions" / "dex" / "icon", 20)
+dex_pair(IMGS / "actions" / "dex" / "key", 72)

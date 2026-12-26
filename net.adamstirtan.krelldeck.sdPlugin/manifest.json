@@ -2,7 +2,7 @@
 	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
 	"UUID": "net.adamstirtan.krelldeck",
 	"Name": "KrellDeck",
-	"Version": "0.5.3.0",
+	"Version": "0.6.0.0",
 	"Author": "Adam Stirtan",
 	"Actions": [
 		{
@@ -88,12 +88,26 @@
 					"FontSize": 12
 				}
 			]
+		},
+		{
+			"Name": "Dex",
+			"UUID": "net.adamstirtan.krelldeck.dex",
+			"Icon": "imgs/actions/dex/icon",
+			"Tooltip": "Animated Dex. Press to start a voice call (Command+Option+Space).",
+			"SupportedInMultiActions": true,
+			"States": [
+				{
+					"Image": "imgs/actions/dex/key",
+					"TitleAlignment": "middle",
+					"FontSize": 12
+				}
+			]
 		}
 	],
 	"Category": "KrellDeck",
 	"CategoryIcon": "imgs/plugin/category-icon",
 	"CodePath": "bin/plugin.js",
-	"Description": "KrellDeck: GKrellM-inspired Stream Deck widgets. Rack mini CPU and RAM, calendar countdown, GitHub contributions, and Apple Music.",
+	"Description": "KrellDeck: GKrellM-inspired Stream Deck widgets. Rack mini CPU and RAM, calendar countdown, GitHub contributions, Apple Music, and Dex.",
 	"Icon": "imgs/plugin/marketplace",
 	"SDKVersion": 3,
 	"Software": {
