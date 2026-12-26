@@ -1,5 +1,5 @@
 /**
- * Shared infographic rendering for key faces.
+ * Shared widget rendering for key faces.
  *
  * Keys on the Stream Deck Mini are 72x72 px, rendered here at 144x144
  * for retina. Design rule: one big value, one ring, two colours.
@@ -38,7 +38,7 @@ function escapeXml(text: string): string {
 }
 
 /**
- * Render a ring infographic as an SVG data URI suitable for
+ * Render a ring as an SVG data URI suitable for
  * `action.setImage(...)`.
  */
 export function ringImage(options: RingOptions): string {

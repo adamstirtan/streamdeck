@@ -15,7 +15,7 @@ TEAL = (45, 212, 191, 255)
 TRACK = (42, 42, 74, 255)
 
 ROOT = Path(__file__).resolve().parent.parent
-IMGS = ROOT / "net.adamstirtan.infographic.sdPlugin" / "imgs"
+IMGS = ROOT / "net.adamstirtan.krelldeck.sdPlugin" / "imgs"
 
 
 def tile(size: int, arc_fraction: float = 0.78, dot: bool = True) -> Image.Image:
@@ -53,12 +53,12 @@ pair(IMGS / "plugin" / "category-icon", 28)
 
 # Per-action list icon (20) and default key image (72).
 for name, fraction in [
-    ("rack", 1.0),
-    ("ollama", 0.6),
-    ("h3", 0.75),
-    ("github", 0.5),
-    ("norgard", 0.4),
-    ("dex", 0.9),
+    ("cpu", 0.65),
+    ("ram", 0.5),
+    ("network", 0.35),
+    ("docker", 0.9),
+    ("dex", 1.0),
+    ("music", 0.75),
 ]:
     pair(IMGS / "actions" / name / "icon", 20, arc_fraction=fraction, dot=False)
     pair(IMGS / "actions" / name / "key", 72, arc_fraction=fraction)

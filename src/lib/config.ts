@@ -1,17 +1,30 @@
 /**
- * Personal endpoints. These are LAN addresses and public URLs only:
- * no tokens or secrets live in this repo. When a button needs a
- * credential, it will come from the property inspector settings,
- * never from source.
+ * Personal endpoints. LAN addresses only: no tokens or secrets live in
+ * this repo.
  */
 
 export const config = {
 	/** Rack mini on the home LAN. */
 	rackHost: "192.168.0.200",
-	ollamaUrl: "http://192.168.0.200:11434",
-	/** Dedicated MiniMax H3 ComfyUI instance on the Rack mini. */
-	comfyUrl: "http://192.168.0.200:8190",
-	dashboardUrl: "https://me.adamstirtan.net",
-	githubUrl: "https://github.com/adamstirtan",
-	siteUrl: "https://adamstirtan.net",
+	/** KrellDeck status server on the Rack mini (see server/). */
+	statusUrl: "http://192.168.0.200:8890/status.json",
 } as const;
+
+/** Shape of GET /status.json from server/status-server.mjs. */
+export type RackStatus = {
+	version: number;
+	host: string;
+	at: string;
+	uptimeSeconds: number;
+	cpu: { percent: number; cores: number[]; load: number[] };
+	memory: { totalBytes: number; freeBytes: number };
+	network: {
+		iface: string;
+		rxBytes: number;
+		txBytes: number;
+		rxRate: number;
+		txRate: number;
+	};
+	docker: { running: number; total: number; down: string[] };
+	disk?: { totalBytes: number; freeBytes: number };
+};

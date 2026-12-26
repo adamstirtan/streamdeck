@@ -2,7 +2,7 @@ import commonjs from "@rollup/plugin-commonjs";
 import nodeResolve from "@rollup/plugin-node-resolve";
 import typescript from "@rollup/plugin-typescript";
 
-const sdPlugin = "net.adamstirtan.infographic.sdPlugin";
+const sdPlugin = "net.adamstirtan.krelldeck.sdPlugin";
 
 /** @type {import('rollup').RollupOptions} */
 const config = {

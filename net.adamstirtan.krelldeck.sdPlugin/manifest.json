@@ -1,0 +1,117 @@
+{
+	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+	"UUID": "net.adamstirtan.krelldeck",
+	"Name": "KrellDeck",
+	"Version": "0.2.0.0",
+	"Author": "Adam Stirtan",
+	"Actions": [
+		{
+			"Name": "Rack CPU",
+			"UUID": "net.adamstirtan.krelldeck.cpu",
+			"Icon": "imgs/actions/cpu/icon",
+			"Tooltip": "Rack mini CPU sparkline. Press cycles chart, load, cores.",
+			"SupportedInMultiActions": true,
+			"States": [
+				{
+					"Image": "imgs/actions/cpu/key",
+					"TitleAlignment": "middle",
+					"FontSize": 12
+				}
+			]
+		},
+		{
+			"Name": "Rack RAM",
+			"UUID": "net.adamstirtan.krelldeck.ram",
+			"Icon": "imgs/actions/ram/icon",
+			"Tooltip": "Rack mini memory. Coming soon.",
+			"SupportedInMultiActions": true,
+			"States": [
+				{
+					"Image": "imgs/actions/ram/key",
+					"TitleAlignment": "middle",
+					"FontSize": 12
+				}
+			]
+		},
+		{
+			"Name": "Rack Network",
+			"UUID": "net.adamstirtan.krelldeck.network",
+			"Icon": "imgs/actions/network/icon",
+			"Tooltip": "Rack mini network in/out. Coming soon.",
+			"SupportedInMultiActions": true,
+			"States": [
+				{
+					"Image": "imgs/actions/network/key",
+					"TitleAlignment": "middle",
+					"FontSize": 12
+				}
+			]
+		},
+		{
+			"Name": "Docker",
+			"UUID": "net.adamstirtan.krelldeck.docker",
+			"Icon": "imgs/actions/docker/icon",
+			"Tooltip": "Rack mini Docker services up. Coming soon.",
+			"SupportedInMultiActions": true,
+			"States": [
+				{
+					"Image": "imgs/actions/docker/key",
+					"TitleAlignment": "middle",
+					"FontSize": 12
+				}
+			]
+		},
+		{
+			"Name": "Dex",
+			"UUID": "net.adamstirtan.krelldeck.dex",
+			"Icon": "imgs/actions/dex/icon",
+			"Tooltip": "Dex quick chat. Coming soon.",
+			"SupportedInMultiActions": true,
+			"States": [
+				{
+					"Image": "imgs/actions/dex/key",
+					"TitleAlignment": "middle",
+					"FontSize": 12
+				}
+			]
+		},
+		{
+			"Name": "Music",
+			"UUID": "net.adamstirtan.krelldeck.music",
+			"Icon": "imgs/actions/music/icon",
+			"Tooltip": "Apple Music controls. Coming soon.",
+			"SupportedInMultiActions": true,
+			"States": [
+				{
+					"Image": "imgs/actions/music/key",
+					"TitleAlignment": "middle",
+					"FontSize": 12
+				}
+			]
+		}
+	],
+	"Category": "KrellDeck",
+	"CategoryIcon": "imgs/plugin/category-icon",
+	"CodePath": "bin/plugin.js",
+	"Description": "KrellDeck: GKrellM-inspired Stream Deck widgets. Rack mini CPU, RAM, network and Docker at a glance, plus Dex quick chat and Apple Music.",
+	"Icon": "imgs/plugin/marketplace",
+	"SDKVersion": 3,
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
+	"OS": [
+		{
+			"Platform": "mac",
+			"MinimumVersion": "12"
+		},
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		}
+	],
+	"Nodejs": {
+		"Version": "24",
+		"Debug": "--inspect=127.0.0.1:23654"
+	},
+	"URL": "https://github.com/adamstirtan/streamdeck"
+}

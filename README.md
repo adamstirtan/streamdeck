@@ -1,37 +1,53 @@
-# streamdeck
+# KrellDeck
 
-Personal Stream Deck infographic buttons: Rack mini, local AI, and
-developer status at a glance.
+GKrellM-inspired Stream Deck widgets: a tiny stack of live monitors,
+one per key. Charts and small text, informational first. Built for a
+6-key Stream Deck Mini, works on any Stream Deck.
 
-One plugin, many buttons. Each key is a tiny live dashboard: one big
-value, one ring, two colours, drawn as SVG and pushed to the key
-whenever the data changes. Built for a 6-key Stream Deck Mini, works
-on any Stream Deck.
+The MacBook is always plugged in at the desk, so the machine widgets
+show the **Rack mini**, fed by a small status server running on it
+(see `server/`). No Elgato developer account is needed to build or
+run this; an account only matters for Marketplace publishing.
 
-No Elgato developer account is needed to build or run this. An
-account only matters for publishing to the Marketplace, which this
-plugin does not do.
+## The widgets
 
-## The buttons
-
-| Button | Shows | Press |
+| Widget | Shows | Press |
 | --- | --- | --- |
-| Rack Status | Ollama + ComfyUI on the Rack mini, online / partial / offline | Short: cycle status, Ollama, ComfyUI views. Long (600 ms+): open Life Dashboard |
-| Ollama | Idle, or which model is loaded in memory | Refresh now |
-| H3 Video Queue | MiniMax H3 render queue: idle or rendering | Open ComfyUI |
-| GitHub | Stub | Open github.com/adamstirtan |
-| Norgard | Stub | Open GitHub |
-| Dex | Stub | Open adamstirtan.net |
+| Rack CPU | Sparkline history, big percent, polls every 2s | Cycle chart / load averages / per-core bars |
+| Rack RAM | Placeholder | Coming soon |
+| Rack Network | Placeholder | Coming soon |
+| Docker | Placeholder | Coming soon |
+| Dex | Placeholder | Will trigger Option+Space quick chat |
+| Music | Placeholder | Apple Music play/pause, track, progress |
 
-Rack, Ollama, and H3 poll the home LAN (`192.168.0.200`, see
-`src/lib/config.ts`) every 15 to 20 seconds while the key is visible.
-Off the home network they honestly show DOWN.
+Widgets are built one at a time and judged on the physical key
+before the next one starts. Off the home network, machine widgets
+honestly show DOWN.
+
+## Rack status server
+
+`server/status-server.mjs` is a dependency-free Node service that
+runs natively on the Rack mini under a LaunchAgent (not Docker, so
+it can see host CPU/RAM/network and the Docker CLI). It serves
+read-only JSON on the LAN:
+
+```
+GET http://192.168.0.200:8890/status.json
+GET http://192.168.0.200:8890/health
+```
+
+Deploy or update it from the repo root:
+
+```sh
+sh server/deploy.sh
+```
+
+LAN only. Never port-forward port 8890. No secrets in the payload.
 
 ## Prerequisites
 
 - Stream Deck app 7.1 or higher, with a Stream Deck plugged in
 - Node.js 24 or higher (`node --version`)
-- VS Code, optional but the debugger attaches out of the box
 
 The SDK (`@elgato/streamdeck`) is an npm dependency of this project,
 not a separate install.
@@ -43,13 +59,22 @@ git clone https://github.com/adamstirtan/streamdeck.git
 cd streamdeck
 npm install
 npx streamdeck dev   # one time: enables developer mode in the app
-npx streamdeck link net.adamstirtan.infographic.sdPlugin  # one time: install into the app
+npx streamdeck link net.adamstirtan.krelldeck.sdPlugin  # one time: install into the app
 npm run watch        # rebuild + hot reload on every save
 ```
 
-Then open the Stream Deck app, find the **Infographic** category in
-the action list, and drag actions onto keys. Edit code, glance at the
-physical deck, repeat. Stop with Ctrl+C.
+Then open the Stream Deck app, find the **KrellDeck** category in
+the action list, and drag actions onto keys. Edit code, glance at
+the physical deck, repeat. Stop with Ctrl+C.
+
+Upgrading from the old Infographic proof of concept: the plugin was
+renamed, so unlink the old one and link the new folder, then drag
+the six KrellDeck actions onto keys again.
+
+```sh
+npx streamdeck unlink net.adamstirtan.infographic
+npx streamdeck link net.adamstirtan.krelldeck.sdPlugin
+```
 
 Other scripts:
 
@@ -65,15 +90,17 @@ npm run pack      # build + package a .streamDeckPlugin installer
 src/
   plugin.ts            registers every action, connects
   actions/
-    rack.ts            Rack mini status, view cycling, long press
-    ollama.ts          local AI loaded / idle
-    h3.ts              MiniMax H3 render queue
-    stubs.ts           GitHub, Norgard, Dex placeholders
+    cpu.ts             Rack CPU sparkline / load / cores
+    placeholders.ts    RAM, Network, Docker, Dex, Music placeholders
   lib/
-    ring.ts            shared SVG ring infographic renderer
+    config.ts          status endpoint and payload type
     poll.ts            shared polling, fetch-with-timeout helpers
-    config.ts          LAN endpoints and URLs (no secrets, ever)
-net.adamstirtan.infographic.sdPlugin/
+    ring.ts            shared SVG ring renderer
+server/
+  status-server.mjs    Rack mini status service (Node, no deps)
+  net.adamstirtan.krelldeck-server.plist   LaunchAgent
+  deploy.sh            copy to Rack, restart agent, verify
+net.adamstirtan.krelldeck.sdPlugin/
   manifest.json        plugin and action metadata
   imgs/                icons (regenerate: python3 scripts/make-icons.py)
   bin/                 compiled output, gitignored
@@ -81,28 +108,10 @@ scripts/
   make-icons.py        icon generator
 ```
 
-Shared code is the point of one repo: one poll feeds several buttons,
-and one ring renderer keeps the deck visually consistent.
-
-## Adding a button
-
-1. Add an action class in `src/actions/`, decorated with
-   `@action({ UUID: "net.adamstirtan.infographic.<name>" })`.
-2. Register it in `src/plugin.ts`.
-3. Add its entry to `manifest.json` Actions, plus icons under
-   `imgs/actions/<name>/` (icon 20x20, key 72x72, each with an `@2x`).
-4. `npm run watch` picks it up live.
-
-Credentials never go in source. When a button needs a token, it will
-come from the property inspector settings stored by the Stream Deck
-app on the local machine.
-
 ## Roadmap
 
-- GitHub: Actions status and blog deploy green/red
-- Norgard: open issue count (counts only, no client data on keys)
-- Dex: next reminder or check-in countdown
-- Rack: disk and CPU rings once there is a small status endpoint
-- Property inspector for host and poll interval, so endpoints stop
-  being hardcoded
-- Clipboard to Ollama: summarize, explain code, commit message
+- Rack RAM meter, Rack Network in/out with LED dots
+- Docker services up count, down names
+- Dex button: Option+Space quick chat
+- Music: Apple Music play/pause, track, progress ring
+- Property inspector for host/port, so endpoints stop being hardcoded
