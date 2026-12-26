@@ -14,7 +14,7 @@ run this; an account only matters for Marketplace publishing.
 | Widget | Shows | Press |
 | --- | --- | --- |
 | Rack CPU | Sparkline history, big percent, polls every 2s | Cycle chart / load averages / per-core bars |
-| Rack RAM | Filled area chart of memory used, big GB, polls every 2s | Cycle chart / used-total numbers / percent meter |
+| Rack RAM | Filled area chart of memory used, big percent, polls every 2s | Cycle chart / used-total numbers / percent meter |
 | Rack Network | Placeholder | Coming soon |
 | Docker | Placeholder | Coming soon |
 | Dex | Placeholder | Will trigger Option+Space quick chat |

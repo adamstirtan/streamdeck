@@ -35,7 +35,7 @@ function levelColor(pct: number): string {
 
 /**
  * Rack RAM, GKrellM style: filled area chart of memory used, one big
- * GB value, tiny label. Press cycles area chart / used-total numbers
+ * percent, tiny label. Press cycles area chart / used-total numbers
  * / percent meter. Data comes from the shared status feed.
  */
 @action({ UUID: "net.adamstirtan.krelldeck.ram" })
@@ -122,8 +122,7 @@ export class RamAction extends SingletonAction {
   <polygon points="${x0.toFixed(1)},${bottom} ${coords.join(" ")} 144,${bottom}" fill="${color}" opacity="0.45"/>
   <polyline points="${coords.join(" ")}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round"/>
   <text x="12" y="30" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="2" fill="#9a97b8">RAM</text>
-  <text x="132" y="42" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="34" font-weight="800" fill="#f5f1e6">${gb(usedBytes(s))}</text>
-  <text x="132" y="126" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#f5f1e6">${Math.round(pct)}%</text>
+  <text x="132" y="42" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="${pct >= 99.5 ? 28 : 34}" font-weight="800" fill="#f5f1e6">${Math.round(pct)}%</text>
 </svg>`;
 		return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 	}
@@ -145,7 +144,7 @@ export class RamAction extends SingletonAction {
 		const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
   <rect width="144" height="144" rx="18" fill="#14142b"/>
   <text x="12" y="30" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="2" fill="#9a97b8">RAM</text>
-  <text x="132" y="42" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="34" font-weight="800" fill="#f5f1e6">${Math.round(percent(s))}%</text>
+  <text x="132" y="42" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="${percent(s) >= 99.5 ? 28 : 34}" font-weight="800" fill="#f5f1e6">${Math.round(percent(s))}%</text>
   ${body}
 </svg>`;
 		return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
@@ -166,7 +165,7 @@ export class RamAction extends SingletonAction {
 		const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
   <rect width="144" height="144" rx="18" fill="#14142b"/>
   <text x="12" y="30" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="2" fill="#9a97b8">RAM</text>
-  <text x="132" y="48" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="40" font-weight="800" fill="#f5f1e6">${Math.round(pct)}%</text>
+  <text x="132" y="48" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="${pct >= 99.5 ? 30 : 40}" font-weight="800" fill="#f5f1e6">${Math.round(pct)}%</text>
   <rect x="${barX}" y="86" width="${barW}" height="24" rx="6" fill="#2a2a4a"/>
   <rect x="${barX}" y="86" width="${fillW.toFixed(1)}" height="24" rx="6" fill="${color}"/>
   ${ticks}
