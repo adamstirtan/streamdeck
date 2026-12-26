@@ -2,7 +2,9 @@ import EventKit
 import Foundation
 
 // KrellDeck calendar helper POC. Read-only.
-// Usage: KrellCalendar [--output path] [--calendars Adam,Andrea,Family]
+// Usage: KrellCalendar [--output path] [--calendars Adam,Andrea,Family] [--no-request]
+// --no-request: never prompt; emit ok:false unless access already granted.
+// The status server uses it so a missing grant cannot spam prompts.
 // Prints JSON: auth status, today's remaining count, next event.
 
 struct NextEvent: Codable {
@@ -14,6 +16,7 @@ struct NextEvent: Codable {
 }
 struct Output: Codable {
     var ok: Bool
+    var at: String
     var authStatus: Int
     var calendars: [String]
     var remainingToday: Int
@@ -22,11 +25,13 @@ struct Output: Codable {
 }
 
 var outputPath: String? = nil
+var noRequest = false
 var wanted: Set<String> = ["Adam", "Andrea", "Family"]
 var args = Array(CommandLine.arguments.dropFirst())
 while !args.isEmpty {
     let a = args.removeFirst()
     if a == "--output", !args.isEmpty { outputPath = args.removeFirst() }
+    if a == "--no-request" { noRequest = true }
     if a == "--calendars", !args.isEmpty {
         wanted = Set(args.removeFirst().split(separator: ",").map(String.init))
     }
@@ -45,19 +50,22 @@ func emit(_ out: Output) {
 }
 
 let store = EKEventStore()
-let sem = DispatchSemaphore(value: 0)
-var granted = false
+var granted = EKEventStore.authorizationStatus(for: .event) == .fullAccess
 var requestError: String? = nil
-store.requestFullAccessToEvents { ok, err in
-    granted = ok
-    requestError = err?.localizedDescription
-    sem.signal()
+if !granted && !noRequest {
+    let sem = DispatchSemaphore(value: 0)
+    store.requestFullAccessToEvents { ok, err in
+        granted = ok
+        requestError = err?.localizedDescription
+        sem.signal()
+    }
+    _ = sem.wait(timeout: .now() + 120)
 }
-_ = sem.wait(timeout: .now() + 120)
+let iso = ISO8601DateFormatter()
 
 let status = EKEventStore.authorizationStatus(for: .event)
 guard granted else {
-    emit(Output(ok: false, authStatus: status.rawValue, calendars: [],
+    emit(Output(ok: false, at: iso.string(from: Date()), authStatus: status.rawValue, calendars: [],
                 remainingToday: 0, next: nil,
                 error: requestError ?? "calendar access not granted"))
     exit(2)
@@ -78,12 +86,11 @@ let upcoming = store.events(matching: futurePred)
     .filter { $0.startDate > now }
     .sorted { $0.startDate < $1.startDate }
 
-let iso = ISO8601DateFormatter()
 let next = upcoming.first.map {
     NextEvent(title: $0.title ?? "", calendar: $0.calendar.title,
               start: iso.string(from: $0.startDate),
               end: iso.string(from: $0.endDate), allDay: $0.isAllDay)
 }
-emit(Output(ok: true, authStatus: status.rawValue,
+emit(Output(ok: true, at: iso.string(from: now), authStatus: status.rawValue,
             calendars: calendars.map(\.title).sorted(),
             remainingToday: remaining.count, next: next, error: nil))

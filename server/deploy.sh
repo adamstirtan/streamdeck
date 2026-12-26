@@ -12,6 +12,10 @@ SCP="scp -P $SSH_PORT -i $SSH_KEY -o IdentitiesOnly=yes"
 
 $SSH "$RACK" 'mkdir -p ~/krelldeck-server ~/Library/LaunchAgents ~/Library/Logs'
 $SCP server/status-server.mjs "$RACK:krelldeck-server/status-server.mjs"
+if [ -d server/calendar-helper/KrellCalendar.app ]; then
+	$SSH "$RACK" 'rm -rf ~/krelldeck-server/KrellCalendar.app'
+	$SCP -r server/calendar-helper/KrellCalendar.app "$RACK:krelldeck-server/"
+fi
 $SCP server/net.adamstirtan.krelldeck-server.plist \
 	"$RACK:Library/LaunchAgents/net.adamstirtan.krelldeck-server.plist"
 $SSH "$RACK" '

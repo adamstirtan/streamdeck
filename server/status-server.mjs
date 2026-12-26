@@ -10,12 +10,16 @@
 import { execFile } from "node:child_process";
 import { createServer } from "node:http";
 import os from "node:os";
-import { statfsSync } from "node:fs";
+import { readFileSync, statfsSync, unlinkSync } from "node:fs";
 
 const PORT = Number(process.env.PORT ?? 8890);
 const HOST = process.env.HOST ?? "0.0.0.0";
 const DOCKER = process.env.DOCKER_BIN ?? "/usr/local/bin/docker";
 const NET_IFACE = process.env.NET_IFACE ?? "en0";
+const CALENDAR_APP =
+	process.env.CALENDAR_APP ??
+	`${os.homedir()}/krelldeck-server/KrellCalendar.app`;
+const CALENDAR_OUT = process.env.CALENDAR_OUT ?? "/tmp/krelldeck-calendar.json";
 
 function cpuTimes() {
 	return os.cpus().map((cpu) => {
@@ -130,6 +134,61 @@ function sampleDocker() {
 	);
 }
 
+// Calendar: EventKit helper app, launched via LaunchServices every 60s
+// with --no-request so a missing grant never prompts. Last good result
+// is cached; a denied or missing helper degrades only this field.
+// Grant once on the Rack: System Settings, Privacy & Security,
+// Calendars, KrellCalendar, Full Access.
+let calendar = { ok: false, error: "not sampled yet" };
+let calendarBusy = false;
+
+function sampleCalendar() {
+	if (calendarBusy) return;
+	calendarBusy = true;
+	try {
+		unlinkSync(CALENDAR_OUT);
+	} catch {
+		// No previous output; fine.
+	}
+	execFile(
+		"/usr/bin/open",
+		[CALENDAR_APP, "--args", "--output", CALENDAR_OUT, "--no-request"],
+		{ timeout: 10_000 },
+		(err) => {
+			if (err) {
+				calendar = { ok: false, error: `helper launch failed: ${err.message}` };
+				calendarBusy = false;
+				return;
+			}
+			// `open` returns at launch; poll for the output file.
+			let tries = 0;
+			const poll = setInterval(() => {
+				tries += 1;
+				try {
+					const data = JSON.parse(readFileSync(CALENDAR_OUT, "utf8"));
+					clearInterval(poll);
+					calendarBusy = false;
+					if (data.ok) {
+						calendar = data;
+					} else if (!calendar.ok) {
+						calendar = data;
+					}
+					// If a previous good result exists, keep serving it
+					// rather than flapping to an error.
+				} catch {
+					if (tries >= 50) {
+						clearInterval(poll);
+						calendarBusy = false;
+						if (!calendar.ok) {
+							calendar = { ok: false, error: "helper produced no output" };
+						}
+					}
+				}
+			}, 200);
+		},
+	);
+}
+
 function snapshot() {
 	let disk = undefined;
 	try {
@@ -152,6 +211,7 @@ function snapshot() {
 		network: { ...net },
 		docker,
 		disk,
+		calendar,
 	};
 }
 
@@ -159,10 +219,12 @@ sampleCpu();
 sampleMemory();
 sampleNet();
 sampleDocker();
+sampleCalendar();
 setInterval(sampleCpu, 1000);
 setInterval(sampleMemory, 2000);
 setInterval(sampleNet, 2000);
 setInterval(sampleDocker, 10_000);
+setInterval(sampleCalendar, 60_000);
 
 createServer((req, res) => {
 	const send = (code, body) => {

@@ -13,3 +13,6 @@ net.adamstirtan.krelldeck.sdPlugin/logs/
 *.key
 *.db
 *.sqlite*
+
+# Built EventKit helper (rebuild with server/calendar-helper/build.sh)
+server/calendar-helper/KrellCalendar.app/

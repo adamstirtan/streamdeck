@@ -116,5 +116,5 @@ scripts/
 - Docker services up count, down names
 - Dex button: Option+Space quick chat
 - Music: Apple Music play/pause, track, progress ring
-- Calendar: next event + remaining today, via the EventKit helper POC in `server/calendar-helper/`
+- Calendar: next event + remaining today; data verified via the EventKit helper in `server/calendar-helper/`, served as the `calendar` field of `/status.json` once KrellCalendar is granted Full Access on the Rack
 - Property inspector for host/port, so endpoints stop being hardcoded

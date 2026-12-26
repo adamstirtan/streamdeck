@@ -1,4 +1,4 @@
-# KrellCalendar helper (POC, 2026-12-26)
+# KrellCalendar helper (verified 2026-12-26)
 
 Read-only EventKit helper that prints JSON: today's remaining event count
 and the next event, from the Adam, Andrea, and Family calendars.
@@ -47,3 +47,30 @@ caching the last good result. Calendar data changes slowly; a 60s cadence
 is plenty and keeps EventKit load negligible. If the helper is missing or
 access is denied, the widget shows an honest DOWN state and the rest of
 the status feed is unaffected.
+
+## Verification, 2026-12-26
+
+Adam granted Full Access on the MacBook. Three consecutive runs:
+`ok:true`, authStatus 3, calendars Adam/Andrea/Family, remainingToday 0,
+next Holmes Family Christmas Mon Dec 28 3:00pm ET, latency about 0.2s
+per run including LaunchServices launch. Reliable enough for a 60s feed.
+
+Copying the MacBook-built bundle to the Rack first failed: LaunchServices
+error -10825, because the MacBook runs macOS 27.2.1 and the Rack 26.6.2,
+so the binary required the newer OS. `build.sh` now pins
+`-target arm64-apple-macosx14.0`; the rebuilt bundle launches on the Rack.
+
+## Status API integration
+
+The status server launches the helper every 60 seconds with
+`--no-request` (never prompts; emits `ok:false` unless access is already
+granted) and serves the cached result as the `calendar` field of
+`/status.json`, keeping the last good result if a later sample fails.
+
+The Rack needs its own one-time grant, separate from the MacBook:
+System Settings, Privacy & Security, Calendars, KrellCalendar,
+Full Access (via the Rack display or Screen Sharing), or click Allow on
+the prompt from a manual launch without `--no-request`. Until then the
+field honestly reports `ok:false` and the rest of the feed is unaffected.
+Note ad-hoc signing: rebuilding the helper changes its code identity, so
+a rebuild may require granting again.
