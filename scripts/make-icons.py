@@ -47,6 +47,32 @@ def pair(base: Path, size: int, **kwargs) -> None:
     save(tile(size * 2, **kwargs), Path(str(base) + "@2x.png"))
 
 
+def calendar_tile(size: int) -> Image.Image:
+    """Calendar glyph: gold header bar, teal day dots, on indigo."""
+    scale = 4
+    s = size * scale
+    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([0, 0, s - 1, s - 1], radius=s // 6, fill=BG)
+    x0, y0, x1, y1 = s * 0.20, s * 0.22, s * 0.80, s * 0.80
+    d.rounded_rectangle([x0, y0, x1, y1], radius=s * 0.06, outline=TRACK, width=max(2, int(s * 0.045)))
+    d.rounded_rectangle([x0, y0, x1, y0 + s * 0.16], radius=s * 0.06, fill=GOLD)
+    d.rectangle([x0, y0 + s * 0.10, x1, y0 + s * 0.16], fill=GOLD)
+    for row in range(2):
+        for col in range(3):
+            cx = x0 + (col + 0.5) * (x1 - x0) / 3
+            cy = y0 + s * 0.30 + row * s * 0.18
+            r = s * 0.045
+            fill = TEAL if (row, col) != (0, 1) else GOLD
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=fill)
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def calendar_pair(base: Path, size: int) -> None:
+    save(calendar_tile(size), base.with_suffix(".png"))
+    save(calendar_tile(size * 2), Path(str(base) + "@2x.png"))
+
+
 # Plugin marketplace icon (256) and category icon (28).
 pair(IMGS / "plugin" / "marketplace", 256)
 pair(IMGS / "plugin" / "category-icon", 28)
@@ -55,10 +81,12 @@ pair(IMGS / "plugin" / "category-icon", 28)
 for name, fraction in [
     ("cpu", 0.65),
     ("ram", 0.5),
-    ("network", 0.35),
     ("docker", 0.9),
     ("dex", 1.0),
     ("music", 0.75),
 ]:
     pair(IMGS / "actions" / name / "icon", 20, arc_fraction=fraction, dot=False)
     pair(IMGS / "actions" / name / "key", 72, arc_fraction=fraction)
+
+calendar_pair(IMGS / "actions" / "calendar" / "icon", 20)
+calendar_pair(IMGS / "actions" / "calendar" / "key", 72)

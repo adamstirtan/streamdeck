@@ -2,7 +2,7 @@
 	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
 	"UUID": "net.adamstirtan.krelldeck",
 	"Name": "KrellDeck",
-	"Version": "0.2.0.0",
+	"Version": "0.3.0.0",
 	"Author": "Adam Stirtan",
 	"Actions": [
 		{
@@ -34,14 +34,14 @@
 			]
 		},
 		{
-			"Name": "Rack Network",
-			"UUID": "net.adamstirtan.krelldeck.network",
-			"Icon": "imgs/actions/network/icon",
-			"Tooltip": "Rack mini network in/out. Coming soon.",
+			"Name": "Calendar",
+			"UUID": "net.adamstirtan.krelldeck.calendar",
+			"Icon": "imgs/actions/calendar/icon",
+			"Tooltip": "Next calendar event countdown and events left today. Press cycles next, today, details.",
 			"SupportedInMultiActions": true,
 			"States": [
 				{
-					"Image": "imgs/actions/network/key",
+					"Image": "imgs/actions/calendar/key",
 					"TitleAlignment": "middle",
 					"FontSize": 12
 				}
@@ -93,7 +93,7 @@
 	"Category": "KrellDeck",
 	"CategoryIcon": "imgs/plugin/category-icon",
 	"CodePath": "bin/plugin.js",
-	"Description": "KrellDeck: GKrellM-inspired Stream Deck widgets. Rack mini CPU, RAM, network and Docker at a glance, plus Dex quick chat and Apple Music.",
+	"Description": "KrellDeck: GKrellM-inspired Stream Deck widgets. Rack mini CPU, RAM and Docker, calendar countdown, Dex quick chat, and Apple Music.",
 	"Icon": "imgs/plugin/marketplace",
 	"SDKVersion": 3,
 	"Software": {

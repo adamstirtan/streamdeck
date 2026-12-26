@@ -29,7 +29,7 @@ const MUTED = "#9a97b8";
 
 export const colors = { gold: GOLD, teal: TEAL, red: RED };
 
-function escapeXml(text: string): string {
+export function escapeXml(text: string): string {
 	return text
 		.replaceAll("&", "&amp;")
 		.replaceAll("<", "&lt;")

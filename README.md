@@ -15,14 +15,18 @@ run this; an account only matters for Marketplace publishing.
 | --- | --- | --- |
 | Rack CPU | Sparkline history, big percent, polls every 2s | Cycle chart / load averages / per-core bars |
 | Rack RAM | Filled area chart of memory used, big percent, polls every 2s | Cycle chart / used-total numbers / percent meter |
-| Rack Network | Placeholder | Coming soon |
+| Calendar | Next event countdown (NOW / 45m / 2h15 / Mon 3pm), title, events left today; gold inside 30 minutes | Cycle next / today count / event details |
 | Docker | Placeholder | Coming soon |
 | Dex | Placeholder | Will trigger Option+Space quick chat |
 | Music | Placeholder | Apple Music play/pause, track, progress |
 
 Widgets are built one at a time and judged on the physical key
 before the next one starts. Off the home network, machine widgets
-honestly show DOWN.
+honestly show DOWN. The Calendar widget reads the `calendar` field
+of `/status.json`, sampled every 60s by the EventKit helper in
+`server/calendar-helper/`; it shows DOWN until KrellCalendar is
+granted Full Access on the Rack (System Settings, Privacy &
+Security, Calendars).
 
 ## Rack status server
 
@@ -92,7 +96,8 @@ src/
   actions/
     cpu.ts             Rack CPU sparkline / load / cores
     ram.ts             Rack RAM area chart / numbers / meter
-    placeholders.ts    Network, Docker, Dex, Music placeholders
+    calendar.ts        next event countdown / today / details
+    placeholders.ts    Docker, Dex, Music placeholders
   lib/
     config.ts          status endpoint and payload type
     poll.ts            shared polling, fetch-with-timeout helpers
@@ -112,9 +117,7 @@ scripts/
 
 ## Roadmap
 
-- Rack Network in/out with LED dots
 - Docker services up count, down names
 - Dex button: Option+Space quick chat
 - Music: Apple Music play/pause, track, progress ring
-- Calendar: next event + remaining today; data verified via the EventKit helper in `server/calendar-helper/`, served as the `calendar` field of `/status.json` once KrellCalendar is granted Full Access on the Rack
 - Property inspector for host/port, so endpoints stop being hardcoded

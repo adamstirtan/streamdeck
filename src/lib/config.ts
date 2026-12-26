@@ -10,6 +10,30 @@ export const config = {
 	statusUrl: "http://192.168.0.200:8890/status.json",
 } as const;
 
+export type CalendarEvent = {
+	title: string;
+	calendar: string;
+	/** ISO 8601 start/end. */
+	start: string;
+	end: string;
+	allDay: boolean;
+};
+
+/**
+ * Calendar field from the EventKit helper (server/calendar-helper/),
+ * sampled every 60s. ok:false until KrellCalendar is granted Full
+ * Access on the Rack; next is the first event starting within 7 days.
+ */
+export type CalendarStatus = {
+	ok: boolean;
+	at?: string;
+	authStatus?: number;
+	calendars?: string[];
+	remainingToday: number;
+	next?: CalendarEvent | null;
+	error?: string;
+};
+
 /** Shape of GET /status.json from server/status-server.mjs. */
 export type RackStatus = {
 	version: number;
@@ -37,4 +61,5 @@ export type RackStatus = {
 	};
 	docker: { running: number; total: number; down: string[] };
 	disk?: { totalBytes: number; freeBytes: number };
+	calendar?: CalendarStatus;
 };
