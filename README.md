@@ -43,6 +43,7 @@ git clone https://github.com/adamstirtan/streamdeck.git
 cd streamdeck
 npm install
 npx streamdeck dev   # one time: enables developer mode in the app
+npx streamdeck link net.adamstirtan.infographic.sdPlugin  # one time: install into the app
 npm run watch        # rebuild + hot reload on every save
 ```
 
