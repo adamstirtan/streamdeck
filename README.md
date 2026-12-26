@@ -19,15 +19,16 @@ run this; an account only matters for Marketplace publishing.
 | GitHub Contributions | Previous 30 days as green squares, no titles, today outlined | Toggle the 30-day total overlay |
 | Music Play/Pause | Apple Music album art full bleed, scrolling artist - track strip along the bottom, gold progress bar | Play / pause |
 | Music Next Track | Skip glyph only | Next track; long press for previous |
-| Dex | Animated idle Dex: amber core, tilted gold orbit ring, teal companion circling with a fading trail, blink once per 4s loop | Send Command+Option+Space to start a voice call with Dex |
+| Dex | Animated idle of the current Dex avatar: blond hair, black hoodie, teal pixel tee, handheld console, gentle sway on the indigo night background | Send Command+Option+Space to start a voice call with Dex |
 
 Widgets are built one at a time and judged on the physical key
 before the next one starts. Seven actions for six keys: Dex takes
 the Next Track key's place on the Mini (the keyboard already skips),
 and Next Track stays available in the action list. Docker dots were
-considered and abandoned for now. The Dex key animates at about
-12 fps from 48 precomputed SVG frames, only while the key is
-visible. Its press synthesizes Command+Option+Space through System
+considered and abandoned for now. The Dex key animates at 10 fps
+from 50 frames generated out of Dex's avatar idle video
+(`tools/generate-dex-frames.py`, frames committed in
+`src/lib/dex-frames.ts`), only while the key is visible. Its press synthesizes Command+Option+Space through System
 Events, so first press may prompt for Accessibility or Automation
 permission for the Stream Deck app; allow it, or set it in System
 Settings, Privacy & Security, Accessibility. If permission is
@@ -123,6 +124,7 @@ src/
     poll.ts            shared polling, fetch-with-timeout helpers
     status.ts          one shared Rack status feed for all widgets
     music.ts           shared Apple Music feed (AppleScript)
+    dex-frames.ts      generated Dex idle frames (data URIs)
     ring.ts            shared SVG ring renderer
 server/
   status-server.mjs    Rack mini status service (Node, no deps)
