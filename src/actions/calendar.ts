@@ -7,7 +7,7 @@ import {
 } from "@elgato/streamdeck";
 
 import { config, type CalendarEvent, type RackStatus } from "../lib/config.js";
-import { colors, escapeXml, ringImage } from "../lib/ring.js";
+import { colors, escapeXml } from "../lib/ring.js";
 import { statusFeed } from "../lib/status.js";
 
 const views = ["next", "today", "details"] as const;
@@ -17,7 +17,11 @@ const FONT = "Helvetica, Arial, sans-serif";
 const BG = "#14142b";
 const TEXT = "#f5f1e6";
 const MUTED = "#9a97b8";
-const TRACK = "#2a2a4a";
+const CALENDAR_COLORS: Record<string, string> = {
+	Family: "#2563eb",
+	Andrea: "#db2777",
+	Adam: "#16a34a",
+};
 
 /** Wrap a title into at most two short lines for a 72px key. */
 function wrapTitle(title: string, perLine = 16): string[] {
@@ -61,67 +65,99 @@ function weekday(date: Date): string {
 	return date.toLocaleDateString("en-CA", { weekday: "short" });
 }
 
-function sameDay(a: Date, b: Date): boolean {
-	return (
-		a.getFullYear() === b.getFullYear() &&
-		a.getMonth() === b.getMonth() &&
-		a.getDate() === b.getDate()
-	);
+function calendarColor(next: CalendarEvent | undefined): string {
+	return (next && CALENDAR_COLORS[next.calendar]) || colors.teal;
 }
 
-/**
- * Big countdown: NOW, 45m, 2h15 while it is today; Mon 3pm once it
- * is another day, since a duration stops meaning much overnight.
- */
+/** Top-band countdown: NOW, IN 45M, IN 2H 15M, IN 1D 4H. */
 function countdown(next: CalendarEvent, now: Date): string {
-	const start = new Date(next.start);
-	const diffMs = start.getTime() - now.getTime();
-	if (diffMs <= 0) return "NOW";
-	if (next.allDay) return sameDay(start, now) ? "TODAY" : weekday(start);
-	if (!sameDay(start, now)) return `${weekday(start)} ${timeLabel(start)}`;
-	const minutes = Math.ceil(diffMs / 60_000);
-	if (minutes < 60) return `${minutes}m`;
-	const hours = Math.floor(minutes / 60);
-	const rest = minutes % 60;
-	return rest ? `${hours}h${String(rest).padStart(2, "0")}` : `${hours}h`;
-}
-
-function isUrgent(next: CalendarEvent, now: Date): boolean {
 	const diffMs = new Date(next.start).getTime() - now.getTime();
-	return diffMs <= 30 * 60_000;
+	if (diffMs <= 0) return "NOW";
+	const minutes = Math.ceil(diffMs / 60_000);
+	if (minutes < 60) return `IN ${minutes}M`;
+	const hours = Math.floor(minutes / 60);
+	if (hours < 24) {
+		const rest = minutes % 60;
+		return rest ? `IN ${hours}H ${rest}M` : `IN ${hours}H`;
+	}
+	const days = Math.floor(hours / 24);
+	const restHours = hours % 24;
+	return days < 7 && restHours ? `IN ${days}D ${restHours}H` : `IN ${days}D`;
 }
 
-function dots(count: number, color: string, cx = 72, y = 128): string {
-	const shown = Math.min(count, 6);
-	if (!shown) return "";
-	const gap = 14;
-	const x0 = cx - ((shown - 1) * gap) / 2;
-	return Array.from({ length: shown }, (_, i) => {
-		const extra = count > 6 && i === shown - 1;
-		return extra
-			? `<text x="${x0 + i * gap}" y="${y + 4}" text-anchor="middle" font-family="${FONT}" font-size="13" font-weight="800" fill="${color}">+</text>`
-			: `<circle cx="${x0 + i * gap}" cy="${y}" r="4" fill="${color}"/>`;
-	}).join("\n  ");
+function dayOffset(start: Date, now: Date): number {
+	const a = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+	const b = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+	return Math.round((b.getTime() - a.getTime()) / 86_400_000);
+}
+
+/** Bottom subtitle: TODAY 4PM, TOMORROW 12PM, MON 3PM. */
+function subtitle(next: CalendarEvent, now: Date): string {
+	const start = new Date(next.start);
+	const end = new Date(next.end);
+	if (start.getTime() <= now.getTime() && end.getTime() > now.getTime()) {
+		return next.allDay ? "ALL DAY" : `UNTIL ${timeLabel(end).toUpperCase()}`;
+	}
+	const offset = dayOffset(start, now);
+	const day =
+		offset === 0
+			? "TODAY"
+			: offset === 1
+				? "TOMORROW"
+				: offset < 7
+					? weekday(start).toUpperCase()
+					: start
+							.toLocaleDateString("en-CA", { day: "numeric", month: "short" })
+							.toUpperCase();
+	return next.allDay ? `${day} ALL DAY` : `${day} ${timeLabel(start).toUpperCase()}`;
 }
 
 function svg(body: string): string {
 	const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
-  <rect width="144" height="144" rx="18" fill="${BG}"/>
+  <defs><clipPath id="key"><rect width="144" height="144" rx="18"/></clipPath></defs>
+  <g clip-path="url(#key)">
+  <rect width="144" height="144" fill="${BG}"/>
   ${body}
+  </g>
 </svg>`;
 	return `data:image/svg+xml;base64,${Buffer.from(doc).toString("base64")}`;
 }
 
-function header(color: string): string {
-	return `<text x="12" y="30" font-family="${FONT}" font-size="15" font-weight="700" letter-spacing="2" fill="${MUTED}">CAL</text>
-  <circle cx="128" cy="24" r="5" fill="${color}"/>`;
+/** Coloured top band, with an optional tiny remaining-today count. */
+function band(label: string, color: string, remaining = 0): string {
+	const count =
+		remaining > 0
+			? `<circle cx="128" cy="20" r="11" fill="rgba(255,255,255,0.22)"/>
+  <text x="128" y="25" text-anchor="middle" font-family="${FONT}" font-size="13" font-weight="800" fill="#ffffff">${remaining > 9 ? "9+" : remaining}</text>`
+			: "";
+	return `<rect width="144" height="40" fill="${color}"/>
+  <text x="${remaining > 0 ? 63 : 72}" y="27" text-anchor="middle" font-family="${FONT}" font-size="20" font-weight="800" letter-spacing="0.5" fill="#ffffff">${escapeXml(label)}</text>
+  ${count}`;
+}
+
+function titleText(title: string, centreY = 84): string {
+	const lines = wrapTitle(title, 14);
+	const longest = Math.max(...lines.map((line) => line.length));
+	const size = longest <= 10 ? 22 : longest <= 12 ? 20 : 18;
+	const firstY = lines.length === 1 ? centreY + 7 : centreY - 6;
+	return lines
+		.map(
+			(line, i) =>
+				`<text x="72" y="${firstY + i * 25}" text-anchor="middle" font-family="${FONT}" font-size="${size}" font-weight="650" fill="${TEXT}">${escapeXml(line)}</text>`,
+		)
+		.join("\n  ");
+}
+
+function bottom(label: string): string {
+	const size = label.length > 17 ? 12 : label.length > 14 ? 13 : 15;
+	return `<text x="72" y="130" text-anchor="middle" font-family="${FONT}" font-size="${size}" font-weight="600" letter-spacing="1" fill="${MUTED}">${escapeXml(label)}</text>`;
 }
 
 /**
  * Calendar: next event countdown and how many remain today, from the
  * `calendar` field of the Rack status feed (EventKit helper, sampled
- * every 60s). Gold inside 30 minutes, teal otherwise. Press cycles
- * next / today count / event details.
+ * every 60s). Top band is coloured by calendar: blue Family, pink
+ * Andrea, green Adam. Press cycles next / today count / details.
  */
 @action({ UUID: "net.adamstirtan.krelldeck.calendar" })
 export class CalendarAction extends SingletonAction {
@@ -158,13 +194,9 @@ export class CalendarAction extends SingletonAction {
 	private image(): string {
 		const s = this.status;
 		if (!s || !s.calendar?.ok) {
-			return ringImage({
-				percent: 0,
-				label: "CAL",
-				value: "DOWN",
-				detail: s ? "no access" : config.rackHost,
-				color: colors.red,
-			});
+			return svg(`${band("DOWN", colors.red)}
+  ${titleText("No calendar access")}
+  ${bottom(s ? "CHECK RACK GRANT" : config.rackHost.toUpperCase())}`);
 		}
 		const now = new Date();
 		switch (this.view) {
@@ -181,68 +213,44 @@ export class CalendarAction extends SingletonAction {
 		const cal = s.calendar!;
 		const next = cal.next;
 		if (!next) {
-			return svg(`${header(colors.teal)}
-  <text x="72" y="78" text-anchor="middle" font-family="${FONT}" font-size="34" font-weight="800" fill="${TEXT}">FREE</text>
-  <text x="72" y="104" text-anchor="middle" font-family="${FONT}" font-size="15" fill="${MUTED}">nothing in 7 days</text>
-  ${dots(cal.remainingToday, colors.teal)}`);
+			return svg(`${band("FREE", colors.teal, cal.remainingToday)}
+  ${titleText("Nothing coming up")}
+  ${bottom("NEXT 7 DAYS")}`);
 		}
-		const urgent = isUrgent(next, now);
-		const color = urgent ? colors.gold : colors.teal;
-		const big = countdown(next, now);
-		const bigSize = big.length > 7 ? 30 : big.length > 5 ? 36 : 44;
-		const title = wrapTitle(next.title)
-			.map(
-				(line, i) =>
-					`<text x="72" y="${96 + i * 19}" text-anchor="middle" font-family="${FONT}" font-size="16" font-weight="600" fill="${TEXT}">${escapeXml(line)}</text>`,
-			)
-			.join("\n  ");
-		const left =
-			cal.remainingToday > 0
-				? `<text x="72" y="140" text-anchor="middle" font-family="${FONT}" font-size="13" fill="${MUTED}">${cal.remainingToday} left today</text>`
-				: "";
-		return svg(`${header(color)}
-  <rect x="12" y="40" width="120" height="4" rx="2" fill="${TRACK}"/>
-  <rect x="12" y="40" width="${urgent ? 120 : 40}" height="4" rx="2" fill="${color}"/>
-  <text x="72" y="82" text-anchor="middle" font-family="${FONT}" font-size="${bigSize}" font-weight="800" fill="${urgent ? colors.gold : TEXT}">${escapeXml(big)}</text>
-  ${title}
-  ${left}`);
+		return svg(`${band(countdown(next, now), calendarColor(next), cal.remainingToday)}
+  ${titleText(next.title)}
+  ${bottom(subtitle(next, now))}`);
 	}
 
 	private todayImage(s: RackStatus, now: Date): string {
 		const cal = s.calendar!;
 		const next = cal.next;
-		const color = next && isUrgent(next, now) ? colors.gold : colors.teal;
-		const sub = next
-			? `next ${countdown(next, now)}`
-			: "nothing coming up";
-		return svg(`${header(color)}
-  <text x="72" y="84" text-anchor="middle" font-family="${FONT}" font-size="52" font-weight="800" fill="${TEXT}">${cal.remainingToday}</text>
-  <text x="72" y="108" text-anchor="middle" font-family="${FONT}" font-size="15" fill="${MUTED}">left today</text>
-  <text x="72" y="126" text-anchor="middle" font-family="${FONT}" font-size="14" fill="${color}">${escapeXml(sub)}</text>
-  ${dots(cal.remainingToday, color, 72, 138)}`);
+		const label = `${cal.remainingToday} LEFT TODAY`;
+		if (!next) {
+			return svg(`${band(label, colors.teal)}
+  ${titleText("Nothing coming up")}
+  ${bottom("NEXT 7 DAYS")}`);
+		}
+		return svg(`${band(label, calendarColor(next))}
+  ${titleText(next.title)}
+  ${bottom(subtitle(next, now))}`);
 	}
 
-	private detailsImage(s: RackStatus, _now: Date): string {
-		const next = s.calendar!.next;
+	private detailsImage(s: RackStatus, now: Date): string {
+		const cal = s.calendar!;
+		const next = cal.next;
 		if (!next) {
-			return svg(`${header(colors.teal)}
-  <text x="72" y="80" text-anchor="middle" font-family="${FONT}" font-size="26" font-weight="800" fill="${TEXT}">FREE</text>
-  <text x="72" y="106" text-anchor="middle" font-family="${FONT}" font-size="15" fill="${MUTED}">nothing in 7 days</text>`);
+			return svg(`${band("FREE", colors.teal, cal.remainingToday)}
+  ${titleText("Nothing coming up")}
+  ${bottom("NEXT 7 DAYS")}`);
 		}
 		const start = new Date(next.start);
 		const end = new Date(next.end);
 		const when = next.allDay
-			? `${weekday(start)} all day`
-			: `${weekday(start)} ${timeLabel(start)}-${timeLabel(end)}`;
-		const title = wrapTitle(next.title, 18)
-			.map(
-				(line, i) =>
-					`<text x="72" y="${92 + i * 19}" text-anchor="middle" font-family="${FONT}" font-size="16" font-weight="600" fill="${TEXT}">${escapeXml(line)}</text>`,
-			)
-			.join("\n  ");
-		return svg(`${header(colors.teal)}
-  <text x="72" y="62" text-anchor="middle" font-family="${FONT}" font-size="20" font-weight="800" fill="${TEXT}">${escapeXml(when)}</text>
-  ${title}
-  <text x="72" y="138" text-anchor="middle" font-family="${FONT}" font-size="13" fill="${MUTED}">${escapeXml(next.calendar)}</text>`);
+			? subtitle(next, now)
+			: `${subtitle(next, now)}-${timeLabel(end).toUpperCase()}`;
+		return svg(`${band(next.calendar.toUpperCase(), calendarColor(next), cal.remainingToday)}
+  ${titleText(next.title)}
+  ${bottom(when)}`);
 	}
 }

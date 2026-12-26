@@ -22,5 +22,5 @@
 		"watch": "rollup -c -w --watch.onEnd=\"streamdeck restart net.adamstirtan.krelldeck\""
 	},
 	"type": "module",
-	"version": "0.3.0"
+	"version": "0.3.1"
 }

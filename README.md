@@ -15,7 +15,7 @@ run this; an account only matters for Marketplace publishing.
 | --- | --- | --- |
 | Rack CPU | Sparkline history, big percent, polls every 2s | Cycle chart / load averages / per-core bars |
 | Rack RAM | Filled area chart of memory used, big percent, polls every 2s | Cycle chart / used-total numbers / percent meter |
-| Calendar | Next event countdown (NOW / 45m / 2h15 / Mon 3pm), title, events left today; gold inside 30 minutes | Cycle next / today count / event details |
+| Calendar | Coloured top band with time until next event (blue Family, pink Andrea, green Adam), two-line title, day/time subtitle, tiny remaining-today count | Cycle next / today count / event details |
 | Docker | Placeholder | Coming soon |
 | Dex | Placeholder | Will trigger Option+Space quick chat |
 | Music | Placeholder | Apple Music play/pause, track, progress |
