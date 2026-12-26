@@ -1,0 +1,117 @@
+{
+	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+	"UUID": "net.adamstirtan.infographic",
+	"Name": "Infographic",
+	"Version": "0.1.0.0",
+	"Author": "Adam Stirtan",
+	"Actions": [
+		{
+			"Name": "Rack Status",
+			"UUID": "net.adamstirtan.infographic.rack",
+			"Icon": "imgs/actions/rack/icon",
+			"Tooltip": "Rack mini services at a glance. Short press cycles views, long press opens the Life Dashboard.",
+			"SupportedInMultiActions": true,
+			"States": [
+				{
+					"Image": "imgs/actions/rack/key",
+					"TitleAlignment": "middle",
+					"FontSize": 12
+				}
+			]
+		},
+		{
+			"Name": "Ollama",
+			"UUID": "net.adamstirtan.infographic.ollama",
+			"Icon": "imgs/actions/ollama/icon",
+			"Tooltip": "Local AI status: idle or a model loaded. Press to refresh.",
+			"SupportedInMultiActions": true,
+			"States": [
+				{
+					"Image": "imgs/actions/ollama/key",
+					"TitleAlignment": "middle",
+					"FontSize": 12
+				}
+			]
+		},
+		{
+			"Name": "H3 Video Queue",
+			"UUID": "net.adamstirtan.infographic.h3",
+			"Icon": "imgs/actions/h3/icon",
+			"Tooltip": "MiniMax H3 render queue on ComfyUI. Press opens ComfyUI.",
+			"SupportedInMultiActions": true,
+			"States": [
+				{
+					"Image": "imgs/actions/h3/key",
+					"TitleAlignment": "middle",
+					"FontSize": 12
+				}
+			]
+		},
+		{
+			"Name": "GitHub",
+			"UUID": "net.adamstirtan.infographic.github",
+			"Icon": "imgs/actions/github/icon",
+			"Tooltip": "GitHub status. Press opens github.com/adamstirtan.",
+			"SupportedInMultiActions": true,
+			"States": [
+				{
+					"Image": "imgs/actions/github/key",
+					"TitleAlignment": "middle",
+					"FontSize": 12
+				}
+			]
+		},
+		{
+			"Name": "Norgard",
+			"UUID": "net.adamstirtan.infographic.norgard",
+			"Icon": "imgs/actions/norgard/icon",
+			"Tooltip": "Norgard Restoration work status. Press opens GitHub.",
+			"SupportedInMultiActions": true,
+			"States": [
+				{
+					"Image": "imgs/actions/norgard/key",
+					"TitleAlignment": "middle",
+					"FontSize": 12
+				}
+			]
+		},
+		{
+			"Name": "Dex",
+			"UUID": "net.adamstirtan.infographic.dex",
+			"Icon": "imgs/actions/dex/icon",
+			"Tooltip": "Dex check-ins. Press opens adamstirtan.net.",
+			"SupportedInMultiActions": true,
+			"States": [
+				{
+					"Image": "imgs/actions/dex/key",
+					"TitleAlignment": "middle",
+					"FontSize": 12
+				}
+			]
+		}
+	],
+	"Category": "Infographic",
+	"CategoryIcon": "imgs/plugin/category-icon",
+	"CodePath": "bin/plugin.js",
+	"Description": "Personal Stream Deck infographic buttons: Rack mini, local AI, and developer status at a glance. Each key is a tiny live dashboard, one big value and one ring, polling services on the home LAN.",
+	"Icon": "imgs/plugin/marketplace",
+	"SDKVersion": 3,
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
+	"OS": [
+		{
+			"Platform": "mac",
+			"MinimumVersion": "12"
+		},
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		}
+	],
+	"Nodejs": {
+		"Version": "24",
+		"Debug": "--inspect=127.0.0.1:23654"
+	},
+	"URL": "https://github.com/adamstirtan/streamdeck"
+}
