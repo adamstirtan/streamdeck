@@ -23,12 +23,6 @@ abstract class PlaceholderAction extends SingletonAction {
 	}
 }
 
-@action({ UUID: "net.adamstirtan.krelldeck.ram" })
-export class RamAction extends PlaceholderAction {
-	protected label = "RAM";
-	protected detail = "rack";
-}
-
 @action({ UUID: "net.adamstirtan.krelldeck.network" })
 export class NetworkAction extends PlaceholderAction {
 	protected label = "NET";

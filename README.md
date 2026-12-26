@@ -14,7 +14,7 @@ run this; an account only matters for Marketplace publishing.
 | Widget | Shows | Press |
 | --- | --- | --- |
 | Rack CPU | Sparkline history, big percent, polls every 2s | Cycle chart / load averages / per-core bars |
-| Rack RAM | Placeholder | Coming soon |
+| Rack RAM | Filled area chart of memory used, big GB, polls every 2s | Cycle chart / used-total numbers / percent meter |
 | Rack Network | Placeholder | Coming soon |
 | Docker | Placeholder | Coming soon |
 | Dex | Placeholder | Will trigger Option+Space quick chat |
@@ -91,10 +91,12 @@ src/
   plugin.ts            registers every action, connects
   actions/
     cpu.ts             Rack CPU sparkline / load / cores
-    placeholders.ts    RAM, Network, Docker, Dex, Music placeholders
+    ram.ts             Rack RAM area chart / numbers / meter
+    placeholders.ts    Network, Docker, Dex, Music placeholders
   lib/
     config.ts          status endpoint and payload type
     poll.ts            shared polling, fetch-with-timeout helpers
+    status.ts          one shared Rack status feed for all widgets
     ring.ts            shared SVG ring renderer
 server/
   status-server.mjs    Rack mini status service (Node, no deps)
@@ -110,7 +112,7 @@ scripts/
 
 ## Roadmap
 
-- Rack RAM meter, Rack Network in/out with LED dots
+- Rack Network in/out with LED dots
 - Docker services up count, down names
 - Dex button: Option+Space quick chat
 - Music: Apple Music play/pause, track, progress ring

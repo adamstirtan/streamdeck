@@ -69,6 +69,45 @@ function sampleNet() {
 	});
 }
 
+let memory = { totalBytes: os.totalmem(), freeBytes: os.freemem() };
+let swap = {};
+
+function sampleMemory() {
+	// os.freemem() on macOS counts only truly free pages, which makes
+	// a healthy Mac look 90%+ used. Activity Monitor's "Memory Used"
+	// is app (anonymous) + wired + compressed pages; match that.
+	execFile("/usr/bin/vm_stat", [], { timeout: 4000 }, (err, stdout) => {
+		if (err) return;
+		const pageSize = Number(stdout.match(/page size of (\d+) bytes/)?.[1] ?? 16384);
+		const pages = (label) => {
+			const m = stdout.match(new RegExp(`^${label}:\\s+(\\d+)`, "m"));
+			return m ? Number(m[1]) * pageSize : 0;
+		};
+		const wired = pages("Pages wired down");
+		const compressed = pages("Pages occupied by compressor");
+		const used = pages("Anonymous pages") + wired + compressed;
+		const total = os.totalmem();
+		memory = {
+			totalBytes: total,
+			freeBytes: pages("Pages free"),
+			usedBytes: used,
+			availableBytes: Math.max(0, total - used),
+			wiredBytes: wired,
+			compressedBytes: compressed,
+		};
+	});
+	execFile("/usr/sbin/sysctl", ["-n", "vm.swapusage"], { timeout: 4000 }, (err, stdout) => {
+		if (err) return;
+		// total = 2048.00M  used = 512.25M  free = 1535.75M
+		const field = (name) => {
+			const m = stdout.match(new RegExp(`${name} = ([\\d.]+)M`));
+			return m ? Math.round(Number(m[1]) * 1024 * 1024) : undefined;
+		};
+		swap = { swapTotalBytes: field("total"), swapUsedBytes: field("used") };
+	});
+}
+
+
 let docker = { running: 0, total: 0, down: [] };
 
 function sampleDocker() {
@@ -109,7 +148,7 @@ function snapshot() {
 			cores: cpu.cores.map((c) => Math.round(c * 10) / 10),
 			load: cpu.load.map((l) => Math.round(l * 100) / 100),
 		},
-		memory: { totalBytes: os.totalmem(), freeBytes: os.freemem() },
+		memory: { ...memory, ...swap },
 		network: { ...net },
 		docker,
 		disk,
@@ -117,9 +156,11 @@ function snapshot() {
 }
 
 sampleCpu();
+sampleMemory();
 sampleNet();
 sampleDocker();
 setInterval(sampleCpu, 1000);
+setInterval(sampleMemory, 2000);
 setInterval(sampleNet, 2000);
 setInterval(sampleDocker, 10_000);
 

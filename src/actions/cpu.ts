@@ -7,7 +7,7 @@ import {
 } from "@elgato/streamdeck";
 
 import { config, type RackStatus } from "../lib/config.js";
-import { fetchJson, Poller } from "../lib/poll.js";
+import { statusFeed } from "../lib/status.js";
 import { colors, ringImage } from "../lib/ring.js";
 
 const views = ["chart", "load", "cores"] as const;
@@ -26,21 +26,21 @@ export class CpuAction extends SingletonAction {
 	private history: number[] = [];
 	private view: View = "chart";
 
-	private readonly poller = new Poller(2000, async () => {
-		this.status = await fetchJson<RackStatus>(config.statusUrl, 1500);
-		if (this.status) {
-			this.history.push(this.status.cpu.percent);
+	private readonly onStatus = async (status: RackStatus | undefined): Promise<void> => {
+		this.status = status;
+		if (status) {
+			this.history.push(status.cpu.percent);
 			if (this.history.length > HISTORY) this.history.shift();
 		}
 		await this.render();
-	});
+	};
 
 	override onWillAppear(ev: WillAppearEvent): void {
-		this.poller.appear(ev.action.id);
+		statusFeed.subscribe(ev.action.id, this.onStatus);
 	}
 
 	override onWillDisappear(ev: WillDisappearEvent): void {
-		this.poller.disappear(ev.action.id);
+		statusFeed.unsubscribe(ev.action.id);
 	}
 
 	override async onKeyDown(_ev: KeyDownEvent): Promise<void> {

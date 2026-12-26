@@ -23,7 +23,7 @@
 			"Name": "Rack RAM",
 			"UUID": "net.adamstirtan.krelldeck.ram",
 			"Icon": "imgs/actions/ram/icon",
-			"Tooltip": "Rack mini memory. Coming soon.",
+			"Tooltip": "Rack mini memory area chart. Press cycles chart, numbers, meter.",
 			"SupportedInMultiActions": true,
 			"States": [
 				{

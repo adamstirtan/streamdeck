@@ -17,7 +17,17 @@ export type RackStatus = {
 	at: string;
 	uptimeSeconds: number;
 	cpu: { percent: number; cores: number[]; load: number[] };
-	memory: { totalBytes: number; freeBytes: number };
+	memory: {
+		totalBytes: number;
+		freeBytes: number;
+		/** Activity Monitor style used: anonymous + wired + compressed. */
+		usedBytes?: number;
+		availableBytes?: number;
+		wiredBytes?: number;
+		compressedBytes?: number;
+		swapUsedBytes?: number;
+		swapTotalBytes?: number;
+	};
 	network: {
 		iface: string;
 		rxBytes: number;

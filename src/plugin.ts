@@ -1,12 +1,12 @@
 import streamDeck from "@elgato/streamdeck";
 
 import { CpuAction } from "./actions/cpu.js";
+import { RamAction } from "./actions/ram.js";
 import {
 	DexAction,
 	DockerAction,
 	MusicAction,
 	NetworkAction,
-	RamAction,
 } from "./actions/placeholders.js";
 
 streamDeck.logger.setLevel("info");
