@@ -4,6 +4,7 @@ import { CalendarAction } from "./actions/calendar.js";
 import { CpuAction } from "./actions/cpu.js";
 import { RamAction } from "./actions/ram.js";
 import { GithubAction } from "./actions/github.js";
+import { MusicNextAction, MusicPlayAction } from "./actions/music.js";
 
 streamDeck.logger.setLevel("info");
 
@@ -11,5 +12,7 @@ streamDeck.actions.registerAction(new CpuAction());
 streamDeck.actions.registerAction(new RamAction());
 streamDeck.actions.registerAction(new CalendarAction());
 streamDeck.actions.registerAction(new GithubAction());
+streamDeck.actions.registerAction(new MusicPlayAction());
+streamDeck.actions.registerAction(new MusicNextAction());
 
 await streamDeck.connect();

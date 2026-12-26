@@ -2,7 +2,7 @@
 	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
 	"UUID": "net.adamstirtan.krelldeck",
 	"Name": "KrellDeck",
-	"Version": "0.4.0.0",
+	"Version": "0.5.0.0",
 	"Author": "Adam Stirtan",
 	"Actions": [
 		{
@@ -60,12 +60,40 @@
 					"FontSize": 12
 				}
 			]
+		},
+		{
+			"Name": "Music Play/Pause",
+			"UUID": "net.adamstirtan.krelldeck.music-play",
+			"Icon": "imgs/actions/music-play/icon",
+			"Tooltip": "Apple Music album art. Press to play or pause. Artist and track scroll along the bottom.",
+			"SupportedInMultiActions": true,
+			"States": [
+				{
+					"Image": "imgs/actions/music-play/key",
+					"TitleAlignment": "middle",
+					"FontSize": 12
+				}
+			]
+		},
+		{
+			"Name": "Music Next Track",
+			"UUID": "net.adamstirtan.krelldeck.music-next",
+			"Icon": "imgs/actions/music-next/icon",
+			"Tooltip": "Apple Music next track. Press for next, long press for previous.",
+			"SupportedInMultiActions": true,
+			"States": [
+				{
+					"Image": "imgs/actions/music-next/key",
+					"TitleAlignment": "middle",
+					"FontSize": 12
+				}
+			]
 		}
 	],
 	"Category": "KrellDeck",
 	"CategoryIcon": "imgs/plugin/category-icon",
 	"CodePath": "bin/plugin.js",
-	"Description": "KrellDeck: GKrellM-inspired Stream Deck widgets. Rack mini CPU and RAM, calendar countdown, and GitHub contributions.",
+	"Description": "KrellDeck: GKrellM-inspired Stream Deck widgets. Rack mini CPU and RAM, calendar countdown, GitHub contributions, and Apple Music.",
 	"Icon": "imgs/plugin/marketplace",
 	"SDKVersion": 3,
 	"Software": {

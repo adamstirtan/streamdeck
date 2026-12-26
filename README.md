@@ -17,11 +17,17 @@ run this; an account only matters for Marketplace publishing.
 | Rack RAM | Filled area chart of memory used, big percent, polls every 2s | Cycle chart / used-total numbers / percent meter |
 | Calendar | Coloured top band with time until next event (blue Family, pink Andrea, green Adam), two-line title, day/time subtitle, tiny remaining-today count | Cycle next / today count / event details |
 | GitHub Contributions | Previous 30 days as green squares, no titles, today outlined | Toggle the 30-day total overlay |
+| Music Play/Pause | Apple Music album art full bleed, scrolling artist - track strip along the bottom, gold progress bar | Play / pause |
+| Music Next Track | Gold skip glyph on indigo, teal progress bar | Next track; long press for previous |
 
 Widgets are built one at a time and judged on the physical key
-before the next one starts. That makes four KrellDeck keys; the
-remaining Mini keys are filled with third-party Apple Music widgets.
-Docker and Dex widgets were considered and abandoned for now. Off
+before the next one starts. That makes six KrellDeck keys, a full
+Mini. Docker and Dex widgets were considered and abandoned for now.
+The Music keys talk to the local Music app through AppleScript
+(`src/lib/music.ts`): state polls every second, artwork is fetched
+once per track and downscaled to a 288px JPEG. First use prompts for
+Automation permission (Stream Deck controlling Music); allow it, or
+set it later in System Settings, Privacy & Security, Automation. Off
 the home network, machine widgets honestly show DOWN. The Calendar widget reads the `calendar` field
 of `/status.json`, sampled every 60s by the EventKit helper in
 `server/calendar-helper/`; it shows DOWN until KrellCalendar is
@@ -101,10 +107,12 @@ src/
     ram.ts             Rack RAM area chart / numbers / meter
     calendar.ts        next event countdown / today / details
     github.ts          GitHub contributions, previous 30 days
+    music.ts           Apple Music play/pause art + next track
   lib/
     config.ts          status endpoint and payload type
     poll.ts            shared polling, fetch-with-timeout helpers
     status.ts          one shared Rack status feed for all widgets
+    music.ts           shared Apple Music feed (AppleScript)
     ring.ts            shared SVG ring renderer
 server/
   status-server.mjs    Rack mini status service (Node, no deps)

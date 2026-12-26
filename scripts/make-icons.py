@@ -118,3 +118,38 @@ def github_pair(base: Path, size: int) -> None:
 
 github_pair(IMGS / "actions" / "github" / "icon", 20)
 github_pair(IMGS / "actions" / "github" / "key", 72)
+
+
+def music_tile(size: int, kind: str) -> Image.Image:
+    """Music keys: gold glyph, teal companion dot, on indigo."""
+    scale = 4
+    s = size * scale
+    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([0, 0, s - 1, s - 1], radius=s // 6, fill=BG)
+    pad = s * 0.18
+    box = [pad, pad, s - pad, s - pad]
+    width = max(2, int(s * 0.075))
+    d.arc(box, start=0, end=360, fill=TRACK, width=width)
+    if kind == "play":
+        d.polygon([(s * 0.40, s * 0.32), (s * 0.40, s * 0.68), (s * 0.68, s * 0.50)], fill=GOLD)
+    else:
+        d.polygon([(s * 0.30, s * 0.34), (s * 0.30, s * 0.66), (s * 0.52, s * 0.50)], fill=GOLD)
+        d.polygon([(s * 0.48, s * 0.34), (s * 0.48, s * 0.66), (s * 0.70, s * 0.50)],
+                  fill=(232, 179, 75, 184))
+        d.rounded_rectangle([s * 0.72, s * 0.34, s * 0.78, s * 0.66], radius=s * 0.015, fill=GOLD)
+    r = s * 0.055
+    cx, cy = s * 0.80, s * 0.24
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=TEAL)
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def music_pair(base: Path, size: int, kind: str) -> None:
+    save(music_tile(size, kind), base.with_suffix(".png"))
+    save(music_tile(size * 2, kind), Path(str(base) + "@2x.png"))
+
+
+music_pair(IMGS / "actions" / "music-play" / "icon", 20, "play")
+music_pair(IMGS / "actions" / "music-play" / "key", 72, "play")
+music_pair(IMGS / "actions" / "music-next" / "icon", 20, "next")
+music_pair(IMGS / "actions" / "music-next" / "key", 72, "next")
