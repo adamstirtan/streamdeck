@@ -21,6 +21,8 @@ const CALENDAR_APP =
 	`${os.homedir()}/krelldeck-server/KrellCalendar.app`;
 const CALENDAR_OUT = process.env.CALENDAR_OUT ?? "/tmp/krelldeck-calendar.json";
 const GITHUB_USER = process.env.GITHUB_USER ?? "adamstirtan";
+const DEX_NOTE_FILE =
+	process.env.DEX_NOTE_FILE ?? `${os.homedir()}/krelldeck-server/dex-note.json`;
 
 function cpuTimes() {
 	return os.cpus().map((cpu) => {
@@ -248,6 +250,55 @@ async function sampleGithub() {
 	}
 }
 
+// Dex Note: one brief line written hourly (daytime) by Dex, the Muse
+// agent, over SSH into DEX_NOTE_FILE as JSON:
+//   { "text": "...", "updatedAt": "<ISO 8601>", "kind": "reminder" }
+// Read fresh on every snapshot so a new note appears within the
+// plugin's 2s poll. The local model is not involved. This endpoint is
+// LAN only; the note can be personal, like the calendar field.
+const DEX_NOTE_KINDS = new Set([
+	"reminder",
+	"weather",
+	"health",
+	"family",
+	"work",
+	"fun",
+	"general",
+]);
+
+function torontoNight() {
+	const hour = Number(
+		new Intl.DateTimeFormat("en-CA", {
+			hour: "numeric",
+			hourCycle: "h23",
+			timeZone: "America/Toronto",
+		}).format(new Date()),
+	);
+	return hour >= 22 || hour < 7;
+}
+
+function dexNote() {
+	const night = torontoNight();
+	try {
+		const data = JSON.parse(readFileSync(DEX_NOTE_FILE, "utf8"));
+		const text = typeof data.text === "string" ? data.text.trim().slice(0, 160) : "";
+		const updatedAt =
+			typeof data.updatedAt === "string" && !Number.isNaN(Date.parse(data.updatedAt))
+				? data.updatedAt
+				: undefined;
+		if (!text || !updatedAt) return { ok: false, night, error: "note missing text or updatedAt" };
+		return {
+			ok: true,
+			night,
+			text,
+			updatedAt,
+			kind: DEX_NOTE_KINDS.has(data.kind) ? data.kind : "general",
+		};
+	} catch (err) {
+		return { ok: false, night, error: err?.code === "ENOENT" ? "no note written yet" : "note unreadable" };
+	}
+}
+
 function snapshot() {
 	let disk = undefined;
 	try {
@@ -272,6 +323,7 @@ function snapshot() {
 		disk,
 		calendar,
 		github,
+		dexNote: dexNote(),
 	};
 }
 

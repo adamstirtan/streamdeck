@@ -48,6 +48,23 @@ export type GithubStatus = {
 	error?: string;
 };
 
+/**
+ * Dex Note field: one brief line written hourly (daytime) by Dex,
+ * the Muse agent, into ~/krelldeck-server/dex-note.json on the Rack.
+ * The status server only reads and serves it; the local model is not
+ * involved. LAN only, like the calendar field beside it.
+ */
+export type DexNoteStatus = {
+	ok: boolean;
+	text?: string;
+	/** ISO 8601 time the note was written. */
+	updatedAt?: string;
+	/** Server-side Toronto night flag, 22:00-07:00. Widget also checks locally. */
+	night?: boolean;
+	kind?: "reminder" | "weather" | "health" | "family" | "work" | "fun" | "general";
+	error?: string;
+};
+
 /** Shape of GET /status.json from server/status-server.mjs. */
 export type RackStatus = {
 	version: number;
@@ -77,4 +94,5 @@ export type RackStatus = {
 	disk?: { totalBytes: number; freeBytes: number };
 	calendar?: CalendarStatus;
 	github?: GithubStatus;
+	dexNote?: DexNoteStatus;
 };

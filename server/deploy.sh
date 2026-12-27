@@ -7,8 +7,8 @@ set -eu
 RACK="${RACK:-adamstirtan@24.141.99.1}"
 SSH_PORT="${SSH_PORT:-8933}"
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/id_ed25519}"
-SSH="ssh -p $SSH_PORT -i $SSH_KEY -o IdentitiesOnly=yes"
-SCP="scp -P $SSH_PORT -i $SSH_KEY -o IdentitiesOnly=yes"
+SSH="ssh -p $SSH_PORT -i $SSH_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+SCP="scp -P $SSH_PORT -i $SSH_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
 
 $SSH "$RACK" 'mkdir -p ~/krelldeck-server ~/Library/LaunchAgents ~/Library/Logs'
 $SCP server/status-server.mjs "$RACK:krelldeck-server/status-server.mjs"

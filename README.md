@@ -16,15 +16,17 @@ run this; an account only matters for Marketplace publishing.
 | Rack CPU | Sparkline history, big percent, polls every 2s | Cycle chart / load averages / per-core bars |
 | Rack RAM | Filled area chart of memory used, big percent, polls every 2s | Cycle chart / used-total numbers / percent meter |
 | Calendar | Coloured top band with time until next event (blue Family, pink Andrea, green Adam), two-line title, day/time subtitle, tiny remaining-today count | Cycle next / today count / event details |
+| Dex Note | One brief hourly line from Dex (daytime): the one thing worth knowing right now, calendar-title size, kind and time written | Toggle note / details |
 | GitHub Contributions | Previous 30 days as green squares, no titles, today outlined | Toggle the 30-day total overlay |
 | Music Play/Pause | Apple Music album art full bleed, scrolling artist - track strip along the bottom, gold progress bar | Play / pause |
 | Music Next Track | Skip glyph only | Next track; long press for previous |
 | Dex | Animated idle of the current Dex avatar: blond hair, black hoodie, teal pixel tee, handheld console, gentle sway on the indigo night background | Send Command+Option+Space to start a voice call with Dex |
 
 Widgets are built one at a time and judged on the physical key
-before the next one starts. Seven actions for six keys: Dex takes
+before the next one starts. Eight actions for six keys: Dex takes
 the Next Track key's place on the Mini (the keyboard already skips),
-and Next Track stays available in the action list. Docker dots were
+Dex Note takes the GitHub key's place, and both displaced actions
+stay available in the action list. Docker dots were
 considered and abandoned for now. The Dex key animates at 10 fps
 from 50 frames generated out of Dex's avatar idle video
 (`tools/generate-dex-frames.py`, frames committed in
@@ -42,7 +44,14 @@ the home network, machine widgets honestly show DOWN. The Calendar widget reads 
 of `/status.json`, sampled every 60s by the EventKit helper in
 `server/calendar-helper/`; it shows DOWN until KrellCalendar is
 granted Full Access on the Rack (System Settings, Privacy &
-Security, Calendars). The GitHub widget reads the `github` field,
+Security, Calendars). The Dex Note widget reads the `dexNote` field: Dex (the Muse
+agent, not the local model) writes one brief line hourly between
+07:00 and 21:00 Toronto time into `~/krelldeck-server/dex-note.json`
+on the Rack over SSH, and the server serves it read-only. The
+writing brief and cadence live in `server/dex-note-cron.md`. From
+22:00 to 07:00 Toronto the key sleeps instead: dimmed Dex, moon,
+stars, drifting Zzz, note hidden until morning (press to peek). The
+GitHub widget reads the `github` field,
 sampled hourly by the status server from the public contributions
 graph for `adamstirtan` (no token; contributions are mostly commits,
 plus issues and pull requests).
@@ -117,6 +126,7 @@ src/
     ram.ts             Rack RAM area chart / numbers / meter
     calendar.ts        next event countdown / today / details
     github.ts          GitHub contributions, previous 30 days
+    dex-note.ts        hourly Dex Note line, press for details
     music.ts           Apple Music play/pause art + next track
     dex.ts             animated Dex, press for voice call
   lib/
@@ -130,6 +140,7 @@ server/
   status-server.mjs    Rack mini status service (Node, no deps)
   net.adamstirtan.krelldeck-server.plist   LaunchAgent
   deploy.sh            copy to Rack, restart agent, verify
+  dex-note-cron.md     hourly Dex Note writing brief
 net.adamstirtan.krelldeck.sdPlugin/
   manifest.json        plugin and action metadata
   imgs/                icons (regenerate: python3 scripts/make-icons.py)

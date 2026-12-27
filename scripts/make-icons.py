@@ -197,3 +197,32 @@ def dex_pair(base: Path, size: int) -> None:
 
 dex_pair(IMGS / "actions" / "dex" / "icon", 20)
 dex_pair(IMGS / "actions" / "dex" / "key", 72)
+
+
+def dex_note_tile(size: int) -> Image.Image:
+    """Dex Note: speech bubble with text lines, gold/teal on indigo."""
+    scale = 4
+    s = size * scale
+    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([0, 0, s - 1, s - 1], radius=s // 6, fill=BG)
+    x0, y0, x1, y1 = s * 0.18, s * 0.20, s * 0.82, s * 0.68
+    d.rounded_rectangle([x0, y0, x1, y1], radius=s * 0.09, fill=(29, 29, 61, 255), outline=GOLD, width=max(2, int(s * 0.035)))
+    d.polygon([(s * 0.34, y1 - 2), (s * 0.34, s * 0.84), (s * 0.54, y1 - 2)], fill=(29, 29, 61, 255))
+    d.line([(s * 0.34, y1 - 2), (s * 0.34, s * 0.84), (s * 0.54, y1 - 2)], fill=GOLD, width=max(2, int(s * 0.03)))
+    for i, frac in enumerate([0.62, 0.48, 0.36]):
+        y = s * (0.34 + i * 0.13)
+        d.rounded_rectangle([s * 0.29, y, s * (0.29 + frac * 0.62), y + s * 0.045], radius=s * 0.02, fill=TEAL if i == 0 else (245, 241, 230, 255))
+    r = s * 0.055
+    cx, cy = s * 0.82, s * 0.18
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=TEAL)
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def dex_note_pair(base: Path, size: int) -> None:
+    save(dex_note_tile(size), base.with_suffix(".png"))
+    save(dex_note_tile(size * 2), Path(str(base) + "@2x.png"))
+
+
+dex_note_pair(IMGS / "actions" / "dex-note" / "icon", 20)
+dex_note_pair(IMGS / "actions" / "dex-note" / "key", 72)

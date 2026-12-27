@@ -6,7 +6,7 @@ export type StatusListener = (status: RackStatus | undefined) => Promise<void>;
 /**
  * One shared feed of Rack status for every machine widget.
  *
- * CPU, RAM, Calendar, and GitHub all read the same /status.json, so
+ * CPU, RAM, Calendar, GitHub, and Dex Note all read the same /status.json, so
  * they subscribe here instead of each polling the endpoint. A single
  * fetch every 2s feeds every visible key; polling stops when the
  * last subscribing key disappears.
