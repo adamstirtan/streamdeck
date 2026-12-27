@@ -70,3 +70,6 @@ JSON
 Then verify once: `curl -s http://127.0.0.1:8890/status.json` on
 the Rack and confirm `dexNote.ok` is true and the text matches.
 Do not message Adam about routine notes; the key is the delivery.
+
+## Adam refinement Dec 26, 2026
+Avoid next calendar event, duplicates calendar widget. Prefer feedback: attend emails, answer Messenger, unanswered things, reflect on today's conversation, most important now. Small concise fits, max about 80 chars.
