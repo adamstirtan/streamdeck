@@ -9,5 +9,11 @@ cp Info.plist "$APP/Contents/Info.plist"
 # machine's macOS (MacBook 27.x) and LaunchServices on the Rack (26.x)
 # refuses to open it with error -10825.
 swiftc -O -target arm64-apple-macosx14.0 -o "$APP/Contents/MacOS/KrellCalendar" main.swift -framework EventKit -framework Foundation
-codesign --force --sign - "$APP"
+# Stable designated requirement: plain ad-hoc signing ties the TCC
+# calendar grant to the binary hash, so every rebuild would ask for
+# Full Access again. Pinning the requirement to the bundle identifier
+# keeps the grant across rebuilds.
+codesign --force --sign - --identifier net.adamstirtan.krelldeck-calendar \
+  --requirements '=designated => identifier "net.adamstirtan.krelldeck-calendar"' \
+  "$APP"
 echo "built $APP"
