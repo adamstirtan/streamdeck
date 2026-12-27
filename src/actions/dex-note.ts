@@ -6,27 +6,16 @@ import {
 	type WillDisappearEvent,
 } from "@elgato/streamdeck";
 
-import type { DexNoteStatus, RackStatus } from "../lib/config.js";
+import type { RackStatus } from "../lib/config.js";
 import { colors, escapeXml } from "../lib/ring.js";
 import { DEX_IDLE_FRAMES } from "../lib/dex-frames.js";
 import { statusFeed } from "../lib/status.js";
 
 const FONT = "Helvetica, Arial, sans-serif";
 const BG = "#14142b";
-const PANEL = "#1d1d3d";
 const TEXT = "#f5f1e6";
-const MUTED = "#9a97b8";
-const KIND_LABEL: Record<string, string> = {
-	reminder: "REMINDER",
-	weather: "WEATHER",
-	health: "HEALTH",
-	family: "FAMILY",
-	work: "WORK",
-	fun: "JUST SAYING",
-	general: "FOR YOU",
-};
 
-/** Wrap note text into at most four readable lines for a 72px key. */
+/** Wrap note text into readable lines for a 72px key. */
 function wrapNote(text: string, perLine: number): string[] {
 	const words = text.trim().split(/\s+/).filter(Boolean);
 	const lines: string[] = [];
@@ -46,19 +35,30 @@ function wrapNote(text: string, perLine: number): string[] {
 		}
 	}
 	if (line) lines.push(line);
-	if (lines.length > 4) {
-		const kept = lines.slice(0, 4);
-		kept[3] = `${kept[3].slice(0, Math.max(1, perLine - 1)).trimEnd()}…`;
-		return kept;
-	}
 	return lines.length ? lines : ["No note yet."];
 }
 
+/**
+ * No header or footer chrome: the note owns the whole key. Pick the
+ * largest type that fits in at most five lines (one more than before,
+ * and a step larger at every length).
+ */
 function noteLayout(text: string): { lines: string[]; size: number; lineHeight: number } {
-	const length = text.trim().length;
-	if (length <= 42) return { lines: wrapNote(text, 13), size: 20, lineHeight: 25 };
-	if (length <= 72) return { lines: wrapNote(text, 14), size: 18, lineHeight: 23 };
-	return { lines: wrapNote(text, 15), size: 16, lineHeight: 21 };
+	const candidates = [
+		{ size: 22, perLine: 11 },
+		{ size: 21, perLine: 12 },
+		{ size: 20, perLine: 12 },
+		{ size: 19, perLine: 13 },
+		{ size: 18, perLine: 14 },
+		{ size: 17, perLine: 15 },
+	];
+	for (const { size, perLine } of candidates) {
+		const lines = wrapNote(text, perLine);
+		if (lines.length <= 5) return { lines, size, lineHeight: size + 5 };
+	}
+	const lines = wrapNote(text, 15).slice(0, 5);
+	lines[4] = `${lines[4].slice(0, 14).trimEnd()}…`;
+	return { lines, size: 17, lineHeight: 22 };
 }
 
 /** Toronto hour, wherever the MacBook happens to be. */
@@ -78,17 +78,6 @@ function isNight(now = new Date()): boolean {
 	return hour >= 22 || hour < 7;
 }
 
-function updatedLabel(note: DexNoteStatus): string {
-	const date = new Date(note.updatedAt ?? "");
-	if (Number.isNaN(date.getTime())) return "DEX";
-	const time = date.toLocaleTimeString("en-CA", {
-		hour: "numeric",
-		minute: "2-digit",
-		hour12: true,
-	});
-	return `${time.toUpperCase()} · DEX`;
-}
-
 function svg(body: string): string {
 	const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
   <defs><clipPath id="key"><rect width="144" height="144" rx="18"/></clipPath></defs>
@@ -100,21 +89,6 @@ function svg(body: string): string {
   </g>
 </svg>`;
 	return `data:image/svg+xml;base64,${Buffer.from(doc).toString("base64")}`;
-}
-
-function header(kind: string | undefined, stale: boolean): string {
-	const label = KIND_LABEL[kind ?? "general"] ?? "FOR YOU";
-	// Mini Dex mark: gold orbit ellipse, amber core, teal companion.
-	return `<g transform="translate(13 10)">
-    <ellipse cx="13" cy="13" rx="13" ry="5.5" fill="none" stroke="${colors.gold}" stroke-width="2" transform="rotate(-18 13 13)"/>
-    <circle cx="13" cy="13" r="6.5" fill="#f2c14e"/>
-    <circle cx="10.8" cy="12.2" r="1" fill="#241a08"/>
-    <circle cx="15.2" cy="12.2" r="1" fill="#241a08"/>
-    <circle cx="24" cy="7" r="2.6" fill="${colors.teal}"/>
-  </g>
-  <text x="48" y="24" font-family="${FONT}" font-size="13" font-weight="800" letter-spacing="1.4" fill="${colors.gold}">DEX NOTE</text>
-  <text x="131" y="24" text-anchor="end" font-family="${FONT}" font-size="9" font-weight="700" letter-spacing="0.7" fill="${stale ? colors.red : MUTED}">${escapeXml(label)}</text>
-  <line x1="13" y1="34" x2="131" y2="34" stroke="#2a2a4a" stroke-width="2"/>`;
 }
 
 /**
@@ -159,13 +133,13 @@ function sleepingImage(): string {
 /**
  * Dex Note: one brief hourly line written by Dex (the Muse agent,
  * not the local model) into a JSON file on the Rack, served as the
- * `dexNote` field of /status.json. Press toggles a details view with
- * the note kind and when it was written.
+ * `dexNote` field of /status.json. The note fills the key with no
+ * header, kind label, or timestamp chrome. At night Dex sleeps and
+ * a press peeks at the note.
  */
 @action({ UUID: "net.adamstirtan.krelldeck.dex-note" })
 export class DexNoteAction extends SingletonAction {
 	private status: RackStatus | undefined;
-	private showDetails = false;
 	private peekUntil = 0;
 
 	private readonly onStatus = async (status: RackStatus | undefined): Promise<void> => {
@@ -185,9 +159,6 @@ export class DexNoteAction extends SingletonAction {
 		if (isNight() && Date.now() >= this.peekUntil) {
 			// Peek at the hidden note for a few seconds, then back to sleep.
 			this.peekUntil = Date.now() + 8000;
-			this.showDetails = false;
-		} else {
-			this.showDetails = !this.showDetails;
 		}
 		await this.render();
 	}
@@ -205,44 +176,31 @@ export class DexNoteAction extends SingletonAction {
 		if (isNight() && Date.now() >= this.peekUntil) return sleepingImage();
 		const note = this.status?.dexNote;
 		if (!this.status) {
-			return svg(`${header("general", true)}
-  <text x="72" y="76" text-anchor="middle" font-family="${FONT}" font-size="20" font-weight="700" fill="${TEXT}">Rack is</text>
-  <text x="72" y="101" text-anchor="middle" font-family="${FONT}" font-size="20" font-weight="700" fill="${TEXT}">unreachable</text>
-  <text x="72" y="130" text-anchor="middle" font-family="${FONT}" font-size="12" font-weight="700" letter-spacing="1" fill="${colors.red}">DOWN</text>`);
+			return svg(`<text x="72" y="67" text-anchor="middle" font-family="${FONT}" font-size="22" font-weight="700" fill="${TEXT}">Rack is</text>
+  <text x="72" y="94" text-anchor="middle" font-family="${FONT}" font-size="22" font-weight="700" fill="${TEXT}">unreachable</text>
+  <rect x="52" y="112" width="40" height="5" rx="2.5" fill="${colors.red}"/>`);
 		}
 		if (!note?.ok || !note.text) {
-			return svg(`${header("general", false)}
-  <text x="72" y="76" text-anchor="middle" font-family="${FONT}" font-size="19" font-weight="700" fill="${TEXT}">No note</text>
-  <text x="72" y="100" text-anchor="middle" font-family="${FONT}" font-size="19" font-weight="700" fill="${TEXT}">yet today.</text>
-  <text x="72" y="130" text-anchor="middle" font-family="${FONT}" font-size="12" font-weight="700" letter-spacing="1" fill="${MUTED}">DEX WILL WRITE ONE</text>`);
+			return svg(`<text x="72" y="67" text-anchor="middle" font-family="${FONT}" font-size="22" font-weight="700" fill="${TEXT}">No note</text>
+  <text x="72" y="94" text-anchor="middle" font-family="${FONT}" font-size="22" font-weight="700" fill="${TEXT}">yet today.</text>`);
 		}
 
 		const updated = new Date(note.updatedAt ?? "").getTime();
 		const stale = Number.isFinite(updated) && Date.now() - updated > 3 * 60 * 60_000;
-		if (this.showDetails) {
-			const when = new Date(note.updatedAt ?? "").toLocaleString("en-CA", {
-				weekday: "short",
-				hour: "numeric",
-				minute: "2-digit",
-			});
-			return svg(`${header(note.kind, stale)}
-  <rect x="12" y="48" width="120" height="58" rx="12" fill="${PANEL}"/>
-  <text x="72" y="72" text-anchor="middle" font-family="${FONT}" font-size="15" font-weight="800" letter-spacing="1" fill="${TEXT}">${escapeXml((KIND_LABEL[note.kind ?? "general"] ?? "FOR YOU"))}</text>
-  <text x="72" y="95" text-anchor="middle" font-family="${FONT}" font-size="14" fill="${MUTED}">${escapeXml(when)}</text>
-  <text x="72" y="130" text-anchor="middle" font-family="${FONT}" font-size="12" font-weight="700" letter-spacing="1" fill="${MUTED}">PRESS FOR NOTE</text>`);
-		}
-
 		const { lines, size, lineHeight } = noteLayout(note.text);
 		const blockHeight = (lines.length - 1) * lineHeight;
-		const firstY = 82 - blockHeight / 2;
+		const firstY = 72 - blockHeight / 2 + size * 0.36;
 		const text = lines
 			.map(
 				(line, i) =>
 					`<text x="72" y="${firstY + i * lineHeight}" text-anchor="middle" font-family="${FONT}" font-size="${size}" font-weight="650" fill="${TEXT}">${escapeXml(line)}</text>`,
 			)
 			.join("\n  ");
-		return svg(`${header(note.kind, stale)}
-  ${text}
-  <text x="72" y="132" text-anchor="middle" font-family="${FONT}" font-size="11" font-weight="700" letter-spacing="1" fill="${stale ? colors.red : MUTED}">${escapeXml(updatedLabel(note))}</text>`);
+		// A stale note gets a quiet red rule along the bottom, no text.
+		const staleRule = stale
+			? `<rect x="52" y="134" width="40" height="5" rx="2.5" fill="${colors.red}"/>`
+			: "";
+		return svg(`${text}
+  ${staleRule}`);
 	}
 }

@@ -16,7 +16,7 @@ run this; an account only matters for Marketplace publishing.
 | Rack CPU | Sparkline history, big percent, polls every 2s | Cycle chart / load averages / per-core bars |
 | Rack RAM | Filled area chart of memory used, big percent, polls every 2s | Cycle chart / used-total numbers / percent meter |
 | Calendar | Coloured top band with time until next event (blue Family, pink Andrea, green Adam), two-line title, day/time subtitle, tiny remaining-today count | Cycle next / today count / event details |
-| Dex Note | One brief hourly line from Dex (daytime): the one thing worth knowing right now, calendar-title size, kind and time written | Toggle note / details |
+| Dex Note | One brief hourly line from Dex (daytime): the one thing worth knowing right now, filling the key in up to five larger lines, no header or timestamp | Peek at note while Dex sleeps |
 | GitHub Contributions | Previous 30 days as green squares, no titles, today outlined | Toggle the 30-day total overlay |
 | Music Play/Pause | Apple Music album art full bleed, scrolling artist - track strip along the bottom, gold progress bar | Play / pause |
 | Music Next Track | Skip glyph only | Next track; long press for previous |
@@ -126,7 +126,7 @@ src/
     ram.ts             Rack RAM area chart / numbers / meter
     calendar.ts        next event countdown / today / details
     github.ts          GitHub contributions, previous 30 days
-    dex-note.ts        hourly Dex Note line, press for details
+    dex-note.ts        hourly Dex Note line, sleeping at night
     music.ts           Apple Music play/pause art + next track
     dex.ts             animated Dex, press for voice call
   lib/
