@@ -11,7 +11,7 @@ SSH="ssh -p $SSH_PORT -i $SSH_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking
 SCP="scp -P $SSH_PORT -i $SSH_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
 
 $SSH "$RACK" 'mkdir -p ~/krelldeck-server ~/Library/LaunchAgents ~/Library/Logs'
-$SCP server/status-server.mjs "$RACK:krelldeck-server/status-server.mjs"
+$SCP server/status-server.mjs server/thinking-counter.mjs "$RACK:krelldeck-server/"
 if [ -d server/calendar-helper/KrellCalendar.app ]; then
 	$SSH "$RACK" 'rm -rf ~/krelldeck-server/KrellCalendar.app'
 	$SCP -r server/calendar-helper/KrellCalendar.app "$RACK:krelldeck-server/"

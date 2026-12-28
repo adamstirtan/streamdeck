@@ -2,7 +2,7 @@
 	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
 	"UUID": "net.adamstirtan.krelldeck",
 	"Name": "KrellDeck",
-	"Version": "0.7.1.0",
+	"Version": "0.8.0.0",
 	"Author": "Adam Stirtan",
 	"Actions": [
 		{
@@ -107,7 +107,7 @@
 			"Name": "Dex Note",
 			"UUID": "net.adamstirtan.krelldeck.dex-note",
 			"Icon": "imgs/actions/dex-note/icon",
-			"Tooltip": "One brief hourly note from Dex. Press for kind and time written.",
+			"Tooltip": "One brief hourly note from Dex. At night, press to say you are thinking of Dex.",
 			"SupportedInMultiActions": true,
 			"States": [
 				{

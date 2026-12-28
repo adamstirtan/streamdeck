@@ -19,8 +19,9 @@
 		"build": "rollup -c",
 		"pack": "npm run build && rm -f net.adamstirtan.krelldeck.streamDeckPlugin && streamdeck pack net.adamstirtan.krelldeck.sdPlugin",
 		"validate": "streamdeck validate net.adamstirtan.krelldeck.sdPlugin",
-		"watch": "rollup -c -w --watch.onEnd=\"streamdeck restart net.adamstirtan.krelldeck\""
+		"watch": "rollup -c -w --watch.onEnd=\"streamdeck restart net.adamstirtan.krelldeck\"",
+		"test": "node --test server/thinking-counter.test.mjs tests/night-sky.test.mjs"
 	},
 	"type": "module",
-	"version": "0.7.1"
+	"version": "0.8.0"
 }

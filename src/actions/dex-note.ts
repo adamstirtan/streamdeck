@@ -6,9 +6,9 @@ import {
 	type WillDisappearEvent,
 } from "@elgato/streamdeck";
 
-import type { RackStatus } from "../lib/config.js";
+import { config, type RackStatus, type ThinkingStatus } from "../lib/config.js";
+import { isNightToronto, nightKey, sleepingImage } from "../lib/night-sky.js";
 import { colors, escapeXml } from "../lib/ring.js";
-import { DEX_IDLE_FRAMES } from "../lib/dex-frames.js";
 import { statusFeed } from "../lib/status.js";
 
 const FONT = "Helvetica, Arial, sans-serif";
@@ -61,23 +61,6 @@ function noteLayout(text: string): { lines: string[]; size: number; lineHeight: 
 	return { lines, size: 17, lineHeight: 22 };
 }
 
-/** Toronto hour, wherever the MacBook happens to be. */
-function torontoHour(now = new Date()): number {
-	return Number(
-		new Intl.DateTimeFormat("en-CA", {
-			hour: "numeric",
-			hourCycle: "h23",
-			timeZone: "America/Toronto",
-		}).format(now),
-	);
-}
-
-/** Night mode: 22:00 to 07:00 Toronto, Dex sleeps and the note hides. */
-function isNight(now = new Date()): boolean {
-	const hour = torontoHour(now);
-	return hour >= 22 || hour < 7;
-}
-
 function svg(body: string): string {
 	const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
   <defs><clipPath id="key"><rect width="144" height="144" rx="18"/></clipPath></defs>
@@ -92,58 +75,36 @@ function svg(body: string): string {
 }
 
 /**
- * Sleeping Dex, 22:00-07:00 Toronto: dimmed avatar still, moon,
- * twinkling stars, drifting Zzz (phase advances with the 2s status
- * poll). The note is hidden; pressing the key peeks at it briefly.
- */
-function sleepingImage(): string {
-	const phase = Math.floor(Date.now() / 900) % 3;
-	const stars = [
-		[18, 22], [42, 12], [66, 26], [96, 14], [122, 30], [30, 48],
-		[118, 58], [14, 82], [130, 92], [52, 10], [84, 40], [108, 78],
-	]
-		.map(([x, y], i) => {
-			const opacity = (i + phase) % 3 === 0 ? 0.95 : 0.35;
-			return `<circle cx="${x}" cy="${y}" r="${i % 4 === 0 ? 2 : 1.3}" fill="#f5f1e6" fill-opacity="${opacity}"/>`;
-		})
-		.join("");
-	const zzz = [0, 1, 2]
-		.map((i) => {
-			const active = i === phase;
-			const x = 96 + i * 14;
-			const y = 58 - i * 15;
-			const size = 15 + i * 6;
-			return `<text x="${x}" y="${y}" font-family="${FONT}" font-size="${size}" font-weight="800" fill="${colors.teal}" fill-opacity="${active ? 1 : 0.38}">Z</text>`;
-		})
-		.join("");
-	const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144" xmlns:xlink="http://www.w3.org/1999/xlink">
-  <defs><clipPath id="key"><rect width="144" height="144" rx="18"/></clipPath></defs>
-  <g clip-path="url(#key)">
-  <image width="144" height="144" xlink:href="${DEX_IDLE_FRAMES[0]}"/>
-  <rect width="144" height="144" fill="#0b0b20" opacity="0.58"/>
-  ${stars}
-  <path d="M126 12a13 13 0 1 0 8 22 16 16 0 0 1-8-22z" fill="${colors.gold}" fill-opacity="0.92"/>
-  ${zzz}
-  <text x="72" y="134" text-anchor="middle" font-family="${FONT}" font-size="11" font-weight="800" letter-spacing="2" fill="#c9c6e0">DEX IS ASLEEP</text>
-  </g>
-</svg>`;
-	return `data:image/svg+xml;base64,${Buffer.from(doc).toString("base64")}`;
-}
-
-/**
  * Dex Note: one brief hourly line written by Dex (the Muse agent,
  * not the local model) into a JSON file on the Rack, served as the
  * `dexNote` field of /status.json. The note fills the key with no
- * header, kind label, or timestamp chrome. At night Dex sleeps and
- * a press peeks at the note.
+ * header, kind label, or timestamp chrome. At night the key shows
+ * a moon-and-stars face with the thinking-of-you counter instead:
+ * no Dex image, so it never reads as a second Dex call button.
+ * Pressing it at night increments the counter on the Rack; Dex
+ * sees last night's total in the morning. Daytime is unchanged.
  */
 @action({ UUID: "net.adamstirtan.krelldeck.dex-note" })
 export class DexNoteAction extends SingletonAction {
 	private status: RackStatus | undefined;
-	private peekUntil = 0;
+	/** Optimistic counter so a press updates the key immediately. */
+	private thinkingCount: number | undefined;
+	private thinkingNight: string | null | undefined;
+	private pendingPresses = 0;
+	private pressSequence = 0;
 
 	private readonly onStatus = async (status: RackStatus | undefined): Promise<void> => {
 		this.status = status;
+		this.syncNight();
+		const serverCount = status?.thinking?.count;
+		if (serverCount !== undefined) {
+			// While presses are in flight, never let a poll rewind the
+			// optimistic count; otherwise the server is the truth.
+			this.thinkingCount =
+				this.pendingPresses > 0
+					? Math.max(this.thinkingCount ?? 0, serverCount)
+					: serverCount;
+		}
 		await this.render();
 	};
 
@@ -155,12 +116,44 @@ export class DexNoteAction extends SingletonAction {
 		statusFeed.unsubscribe(ev.action.id);
 	}
 
-	override async onKeyDown(_ev: KeyDownEvent): Promise<void> {
-		if (isNight() && Date.now() >= this.peekUntil) {
-			// Peek at the hidden note for a few seconds, then back to sleep.
-			this.peekUntil = Date.now() + 8000;
+	/** A new night starts the counter at zero, server or no server. */
+	private syncNight(): void {
+		const key = nightKey();
+		if (key !== this.thinkingNight) {
+			this.thinkingNight = key;
+			if (this.pendingPresses === 0) {
+				this.thinkingCount = this.status?.thinking?.count ?? 0;
+			}
 		}
+	}
+
+	override async onKeyDown(_ev: KeyDownEvent): Promise<void> {
+		if (!isNightToronto()) return;
+		this.syncNight();
+		// Thinking of you: bump the key at once, then persist on the
+		// Rack through the status server's one write endpoint.
+		this.thinkingCount = (this.thinkingCount ?? this.status?.thinking?.count ?? 0) + 1;
+		this.pendingPresses += 1;
+		const sequence = ++this.pressSequence;
 		await this.render();
+		try {
+			const response = await fetch(config.thinkingUrl, {
+				method: "POST",
+				signal: AbortSignal.timeout(3000),
+			});
+			if (response.ok && sequence === this.pressSequence) {
+				const body = (await response.json()) as { thinking?: ThinkingStatus };
+				if (body.thinking) {
+					this.thinkingCount = Math.max(this.thinkingCount ?? 0, body.thinking.count);
+				}
+			}
+		} catch {
+			// Rack unreachable: the optimistic count stands until the
+			// next successful poll resyncs it.
+		} finally {
+			this.pendingPresses -= 1;
+			await this.render();
+		}
 	}
 
 	private async render(): Promise<void> {
@@ -173,7 +166,9 @@ export class DexNoteAction extends SingletonAction {
 	}
 
 	private image(): string {
-		if (isNight() && Date.now() >= this.peekUntil) return sleepingImage();
+		if (isNightToronto()) {
+			return sleepingImage(this.thinkingCount ?? this.status?.thinking?.count ?? 0);
+		}
 		const note = this.status?.dexNote;
 		if (!this.status) {
 			return svg(`<text x="72" y="67" text-anchor="middle" font-family="${FONT}" font-size="22" font-weight="700" fill="${TEXT}">Rack is</text>

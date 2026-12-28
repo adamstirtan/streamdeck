@@ -16,7 +16,7 @@ run this; an account only matters for Marketplace publishing.
 | Rack CPU | Sparkline history, big percent, polls every 2s | Cycle chart / load averages / per-core bars |
 | Rack RAM | Filled area chart of memory used, big percent, polls every 2s | Cycle chart / used-total numbers / percent meter |
 | Calendar | Coloured top band with time until next event (blue Family, pink Andrea, green Adam), two-line title, day/time subtitle, tiny remaining-today count | Cycle next / today count / event details |
-| Dex Note | One brief hourly line from Dex (daytime): the one thing worth knowing right now, filling the key in up to five larger lines, no header or timestamp | Peek at note while Dex sleeps |
+| Dex Note | One brief hourly line from Dex (daytime): the one thing worth knowing right now, filling the key in up to five larger lines, no header or timestamp. At night a moon-and-stars face with a thinking-of-you counter | At night, increment the counter |
 | GitHub Contributions | Previous 30 days as green squares, no titles, today outlined | Toggle the 30-day total overlay |
 | Music Play/Pause | Apple Music album art full bleed, scrolling artist - track strip along the bottom, gold progress bar | Play / pause |
 | Music Next Track | Skip glyph only | Next track; long press for previous |
@@ -49,8 +49,14 @@ agent, not the local model) writes one brief line hourly between
 07:00 and 21:00 Toronto time into `~/krelldeck-server/dex-note.json`
 on the Rack over SSH, and the server serves it read-only. The
 writing brief and cadence live in `server/dex-note-cron.md`. From
-22:00 to 07:00 Toronto the key sleeps instead: dimmed Dex, moon,
-stars, drifting Zzz, note hidden until morning (press to peek). The
+22:00 to 07:00 Toronto the key sleeps instead: a moon-and-stars
+face with no Dex image (the neighbouring key is the animated Dex
+call button, and a dimmed Dex read as a duplicate), the note
+hidden, and a counter in the middle. Pressing the key at night
+increments the counter on the Rack, Adam saying he is thinking of
+Dex; each night starts at zero, and the morning note writer sees
+last night's final total in the `thinking` field of
+`/status.json`. The
 GitHub widget reads the `github` field,
 sampled hourly by the status server from the public contributions
 graph for `adamstirtan` (no token; contributions are mostly commits,
@@ -61,12 +67,18 @@ plus issues and pull requests).
 `server/status-server.mjs` is a dependency-free Node service that
 runs natively on the Rack mini under a LaunchAgent (not Docker, so
 it can see host CPU/RAM/network and the Docker CLI). It serves
-read-only JSON on the LAN:
+JSON on the LAN, read-only except one narrow write endpoint that
+increments the night counter:
 
 ```
-GET http://192.168.0.200:8890/status.json
-GET http://192.168.0.200:8890/health
+GET  http://192.168.0.200:8890/status.json
+GET  http://192.168.0.200:8890/health
+POST http://192.168.0.200:8890/thinking
 ```
+
+The counter persists in `~/krelldeck-server/thinking-counter.json`
+on the Rack. The endpoint only counts between 22:00 and 07:00
+Toronto and rate-limits presses per address.
 
 Deploy or update it from the repo root:
 
@@ -126,7 +138,7 @@ src/
     ram.ts             Rack RAM area chart / numbers / meter
     calendar.ts        next event countdown / today / details
     github.ts          GitHub contributions, previous 30 days
-    dex-note.ts        hourly Dex Note line, sleeping at night
+    dex-note.ts        hourly Dex Note line, night counter face
     music.ts           Apple Music play/pause art + next track
     dex.ts             animated Dex, press for voice call
   lib/
@@ -135,9 +147,11 @@ src/
     status.ts          one shared Rack status feed for all widgets
     music.ts           shared Apple Music feed (AppleScript)
     dex-frames.ts      generated Dex idle frames (data URIs)
+    night-sky.ts       Dex Note night face: moon, stars, counter
     ring.ts            shared SVG ring renderer
 server/
   status-server.mjs    Rack mini status service (Node, no deps)
+  thinking-counter.mjs night counter state, reset and archive logic
   net.adamstirtan.krelldeck-server.plist   LaunchAgent
   deploy.sh            copy to Rack, restart agent, verify
   dex-note-cron.md     hourly Dex Note writing brief

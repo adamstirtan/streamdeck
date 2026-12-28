@@ -2,15 +2,18 @@
 /**
  * KrellDeck status server. Runs natively on the Rack mini (LaunchAgent,
  * not Docker, so it can see host CPU/RAM/network and the Docker CLI).
- * Read-only, no secrets, LAN only: do not port-forward this.
+ * No secrets, LAN only: do not port-forward this. Read-only except
+ * one narrow write: the thinking-of-you counter increment.
  *
- *   GET /status.json  full snapshot
- *   GET /health       { ok: true }
+ *   GET  /status.json  full snapshot
+ *   GET  /health       { ok: true }
+ *   POST /thinking     increment the night counter (22:00-07:00)
  */
 import { execFile } from "node:child_process";
 import { createServer } from "node:http";
 import os from "node:os";
 import { readFileSync, statfsSync, unlinkSync } from "node:fs";
+import { createThinkingCounter } from "./thinking-counter.mjs";
 
 const PORT = Number(process.env.PORT ?? 8890);
 const HOST = process.env.HOST ?? "0.0.0.0";
@@ -23,6 +26,10 @@ const CALENDAR_OUT = process.env.CALENDAR_OUT ?? "/tmp/krelldeck-calendar.json";
 const GITHUB_USER = process.env.GITHUB_USER ?? "adamstirtan";
 const DEX_NOTE_FILE =
 	process.env.DEX_NOTE_FILE ?? `${os.homedir()}/krelldeck-server/dex-note.json`;
+const THINKING_COUNTER_FILE =
+	process.env.THINKING_COUNTER_FILE ??
+	`${os.homedir()}/krelldeck-server/thinking-counter.json`;
+const thinkingCounter = createThinkingCounter({ file: THINKING_COUNTER_FILE });
 
 function cpuTimes() {
 	return os.cpus().map((cpu) => {
@@ -324,6 +331,7 @@ function snapshot() {
 		calendar,
 		github,
 		dexNote: dexNote(),
+		thinking: thinkingCounter.snapshot(),
 	};
 }
 
@@ -349,9 +357,26 @@ createServer((req, res) => {
 		});
 		res.end(JSON.stringify(body));
 	};
-	if (req.url === "/status.json") send(200, snapshot());
-	else if (req.url === "/health") send(200, { ok: true });
-	else send(404, { error: "not found" });
+	const path = new URL(req.url ?? "/", "http://localhost").pathname;
+	if (path === "/status.json" && req.method === "GET") send(200, snapshot());
+	else if (path === "/health" && req.method === "GET") send(200, { ok: true });
+	else if (path === "/thinking" && req.method === "POST") {
+		// The one write endpoint. No body is read or needed; anything
+		// large is rejected, and the counter itself enforces the
+		// night window and a per-address press rate limit.
+		if (Number(req.headers["content-length"] ?? 0) > 1024) {
+			send(413, { ok: false, error: "body too large" });
+			req.destroy();
+			return;
+		}
+		req.resume();
+		req.on("end", () => {
+			const result = thinkingCounter.increment(req.socket.remoteAddress ?? "unknown");
+			send(result.status, result);
+		});
+	} else if (path === "/status.json" || path === "/health" || path === "/thinking") {
+		send(405, { error: "method not allowed" });
+	} else send(404, { error: "not found" });
 }).listen(PORT, HOST, () => {
 	console.log(`krelldeck status server on http://${HOST}:${PORT}/status.json`);
 });

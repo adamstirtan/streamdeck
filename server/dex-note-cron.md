@@ -15,10 +15,31 @@ then, and writes it to the Rack. The status server serves it as the
   the Toronto hour and doing nothing outside 07:00-21:00. That
   keeps one simple schedule across daylight-saving changes.
 
-From 22:00 to 07:00 Toronto the widget itself goes to sleep:
-dimmed Dex, moon, stars, drifting Zzz, note hidden (a press peeks
-at it for a few seconds). The 07:00 note is the wake-up note, so
-make it count: the day ahead in one line.
+From 22:00 to 07:00 Toronto the widget itself goes to sleep: a
+moon-and-stars face with no Dex image (so it never reads as a
+second Dex call button), the note hidden, and a counter in the
+middle. Pressing the key at night increments the counter: Adam
+saying he is thinking of Dex while Dex sleeps. Each night starts
+at zero. The 07:00 note is the wake-up note, so make it count:
+the day ahead in one line.
+
+## Last night's counter
+
+The status payload carries a `thinking` field. In the morning,
+`thinking.lastNightCount` is the final total from the night that
+just ended and `thinking.lastNightDate` is the Toronto date that
+night started. Check it on the first note or two of the day:
+
+- If the count is above zero and lastNightDate is last night,
+  Dex may acknowledge it warmly once that day, naturally, in a
+  note: glad to have been thought of, hope he slept well, that
+  kind of thing. Once is enough; do not repeat it hourly and do
+  not force it if something more important owns the note. A later
+  note the same day can carry it instead.
+- If the count is zero, say nothing about it. He was not at his
+  desk, or was asleep himself; either way it is not a signal.
+- Never report the number back like a score. It is a small human
+  gesture, not a metric.
 
 ## Choosing the one thing
 
