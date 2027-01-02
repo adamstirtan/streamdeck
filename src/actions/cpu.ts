@@ -8,7 +8,7 @@ import {
 
 import { config, type RackStatus } from "../lib/config.js";
 import { statusFeed } from "../lib/status.js";
-import { colors, ringImage } from "../lib/ring.js";
+import { colors, keyHeader, ringImage, typeScale } from "../lib/ring.js";
 
 const views = ["chart", "load", "cores"] as const;
 type View = (typeof views)[number];
@@ -101,21 +101,30 @@ export class CpuAction extends SingletonAction {
   ${grid}
   <polygon points="${x0.toFixed(1)},${bottom} ${coords.join(" ")} 144,${bottom}" fill="#2dd4bf" opacity="0.25"/>
   <polyline points="${coords.join(" ")}" fill="none" stroke="#2dd4bf" stroke-width="3" stroke-linejoin="round"/>
-  <text x="12" y="30" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="2" fill="#9a97b8">CPU</text>
-  <text x="132" y="42" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="36" font-weight="800" fill="#f5f1e6">${Math.round(s.cpu.percent)}%</text>
+  ${keyHeader("CPU", `${Math.round(s.cpu.percent)}%`)}
 </svg>`;
 		return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 	}
 
 	private loadImage(s: RackStatus): string {
-		const [one, five, fifteen] = s.cpu.load;
-		return ringImage({
-			percent: s.cpu.percent,
-			label: "LOAD",
-			value: one.toFixed(2),
-			detail: `${five.toFixed(2)}  ${fifteen.toFixed(2)}`,
-			color: colors.gold,
-		});
+		const rows: Array<[string, string]> = [
+			["1 MIN", s.cpu.load[0].toFixed(2)],
+			["5 MIN", s.cpu.load[1].toFixed(2)],
+			["15 MIN", s.cpu.load[2].toFixed(2)],
+		];
+		const body = rows
+			.map(([label, value], i) => {
+				const y = 72 + i * 30;
+				return `<text x="16" y="${y}" font-family="Helvetica, Arial, sans-serif" font-size="${typeScale.rowLabel}" font-weight="700" letter-spacing="1" fill="#9a97b8">${label}</text>
+  <text x="128" y="${y}" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="${typeScale.rowValue}" font-weight="800" fill="#f5f1e6">${value}</text>`;
+			})
+			.join("\n  ");
+		const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
+  <rect width="144" height="144" rx="18" fill="#14142b"/>
+  ${keyHeader("LOAD", `${Math.round(s.cpu.percent)}%`)}
+  ${body}
+</svg>`;
+		return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 	}
 
 	private coresImage(s: RackStatus): string {
@@ -132,8 +141,7 @@ export class CpuAction extends SingletonAction {
 			.join("");
 		const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
   <rect width="144" height="144" rx="18" fill="#14142b"/>
-  <text x="12" y="30" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="2" fill="#9a97b8">CORES</text>
-  <text x="132" y="42" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="36" font-weight="800" fill="#f5f1e6">${Math.round(s.cpu.percent)}%</text>
+  ${keyHeader("CORES", `${Math.round(s.cpu.percent)}%`)}
   ${bars}
 </svg>`;
 		return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;

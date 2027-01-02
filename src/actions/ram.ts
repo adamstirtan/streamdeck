@@ -7,7 +7,7 @@ import {
 } from "@elgato/streamdeck";
 
 import { config, type RackStatus } from "../lib/config.js";
-import { colors, ringImage } from "../lib/ring.js";
+import { colors, keyHeader, ringImage, typeScale } from "../lib/ring.js";
 import { statusFeed } from "../lib/status.js";
 
 const views = ["chart", "numbers", "meter"] as const;
@@ -121,8 +121,7 @@ export class RamAction extends SingletonAction {
   ${grid}
   <polygon points="${x0.toFixed(1)},${bottom} ${coords.join(" ")} 144,${bottom}" fill="${color}" opacity="0.45"/>
   <polyline points="${coords.join(" ")}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round"/>
-  <text x="12" y="30" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="2" fill="#9a97b8">RAM</text>
-  <text x="132" y="42" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="${pct >= 99.5 ? 28 : 34}" font-weight="800" fill="#f5f1e6">${Math.round(pct)}%</text>
+  ${keyHeader("RAM", `${Math.round(pct)}%`)}
 </svg>`;
 		return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 	}
@@ -137,14 +136,13 @@ export class RamAction extends SingletonAction {
 		const body = rows
 			.map(([label, value], i) => {
 				const y = 72 + i * 30;
-				return `<text x="16" y="${y}" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="1" fill="#9a97b8">${label}</text>
-  <text x="128" y="${y}" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="800" fill="#f5f1e6">${value}</text>`;
+				return `<text x="16" y="${y}" font-family="Helvetica, Arial, sans-serif" font-size="${typeScale.rowLabel}" font-weight="700" letter-spacing="1" fill="#9a97b8">${label}</text>
+  <text x="128" y="${y}" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="${typeScale.rowValue}" font-weight="800" fill="#f5f1e6">${value}</text>`;
 			})
 			.join("\n  ");
 		const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
   <rect width="144" height="144" rx="18" fill="#14142b"/>
-  <text x="12" y="30" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="2" fill="#9a97b8">RAM</text>
-  <text x="132" y="42" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="${percent(s) >= 99.5 ? 28 : 34}" font-weight="800" fill="#f5f1e6">${Math.round(percent(s))}%</text>
+  ${keyHeader("RAM", `${Math.round(percent(s))}%`)}
   ${body}
 </svg>`;
 		return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
@@ -164,12 +162,11 @@ export class RamAction extends SingletonAction {
 			.join("");
 		const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="0 0 144 144">
   <rect width="144" height="144" rx="18" fill="#14142b"/>
-  <text x="12" y="30" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="2" fill="#9a97b8">RAM</text>
-  <text x="132" y="48" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="${pct >= 99.5 ? 30 : 40}" font-weight="800" fill="#f5f1e6">${Math.round(pct)}%</text>
+  ${keyHeader("RAM", `${Math.round(pct)}%`)}
   <rect x="${barX}" y="86" width="${barW}" height="24" rx="6" fill="#2a2a4a"/>
   <rect x="${barX}" y="86" width="${fillW.toFixed(1)}" height="24" rx="6" fill="${color}"/>
   ${ticks}
-  <text x="72" y="132" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#9a97b8">${gb(usedBytes(s))} of ${gb(s.memory.totalBytes)}</text>
+  <text x="72" y="132" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="${typeScale.rowLabel}" fill="#9a97b8">${gb(usedBytes(s))} of ${gb(s.memory.totalBytes)}</text>
 </svg>`;
 		return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 	}

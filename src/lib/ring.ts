@@ -29,6 +29,21 @@ const MUTED = "#9a97b8";
 
 export const colors = { gold: GOLD, teal: TEAL, red: RED };
 
+/**
+ * Shared type scale for the CPU/RAM cycle screens, so tapping
+ * through views never changes text size or header position:
+ * label 15 top-left, percent 34 top-right (28 only for "100%"),
+ * row labels and details 14, row values 22.
+ */
+export const typeScale = { label: 15, percent: 34, percentWide: 28, rowLabel: 14, rowValue: 22 };
+
+/** Header row shared by every CPU/RAM view: label left, percent right. */
+export function keyHeader(label: string, percentText: string): string {
+	const size = percentText.length > 3 ? typeScale.percentWide : typeScale.percent;
+	return `<text x="12" y="30" font-family="Helvetica, Arial, sans-serif" font-size="${typeScale.label}" font-weight="700" letter-spacing="2" fill="${MUTED}">${escapeXml(label)}</text>
+  <text x="132" y="42" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="${size}" font-weight="800" fill="${TEXT}">${escapeXml(percentText)}</text>`;
+}
+
 export function escapeXml(text: string): string {
 	return text
 		.replaceAll("&", "&amp;")
